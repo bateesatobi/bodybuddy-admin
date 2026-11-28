@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply m-0 h-full overflow-hidden bg-paperAdmin font-sans text-text antialiased;
+  }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+@layer utilities {
+  .sidebar-gradient {
+    background: linear-gradient(180deg, theme('colors.ink.sidebar') 0%, theme('colors.ink.deep') 100%);
+  }
+
+  .sos-pulse {
+    animation: sos-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes sos-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 theme('colors.danger.DEFAULT / 45%');
+    }
+    50% {
+      box-shadow: 0 0 0 8px theme('colors.danger.DEFAULT / 0%');
+    }
+  }
+}
+
+.leaflet-container {
+  @apply z-0 h-full w-full rounded-lg font-sans;
+}

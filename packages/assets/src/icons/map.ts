@@ -1,0 +1,65 @@
+/**
+ * Shared semantic icon map.
+ * Mobile: resolve with lucide-react-native
+ * Admin: resolve with lucide-react
+ * Keys are stable across both apps.
+ */
+export const iconMap = {
+  trips: 'MapPin',
+  share: 'Share2',
+  reviews: 'Star',
+  safety: 'ShieldCheck',
+  sos: 'Siren',
+  rider: 'Bike',
+  payouts: 'Wallet',
+  training: 'BookOpen',
+  alerts: 'TriangleAlert',
+  home: 'Home',
+  earnings: 'Wallet',
+  profile: 'UserRound',
+  user: 'User',
+  userCircle: 'UserCircle',
+  userPlus: 'UserPlus',
+  userCheck: 'UserCheck',
+  users: 'Users',
+  settings: 'Settings',
+  bell: 'Bell',
+  search: 'Search',
+  phone: 'Phone',
+  message: 'MessageSquare',
+  camera: 'Camera',
+  check: 'Check',
+  chevronRight: 'ChevronRight',
+  chevronDown: 'ChevronDown',
+  plus: 'Plus',
+  x: 'X',
+  map: 'Map',
+  navigation: 'Navigation',
+  helmet: 'HardHat',
+  document: 'FileText',
+  logout: 'LogOut',
+  live: 'Radio',
+  filter: 'SlidersHorizontal',
+  download: 'Download',
+  escalate: 'ShieldAlert',
+  resolve: 'CircleCheck',
+  language: 'Languages',
+  contacts: 'Contact',
+  history: 'History',
+  report: 'Flag',
+  analytics: 'BarChart3',
+  dashboard: 'LayoutDashboard',
+  /** Social / share channels (lucide stand-ins — brand-safe, professional). */
+  whatsapp: 'MessageCircle',
+  messenger: 'Send',
+  sms: 'Smartphone',
+  more: 'Ellipsis',
+  google: 'Globe',
+  mail: 'Mail',
+  link: 'Link2',
+  copy: 'Copy',
+  globe: 'Globe',
+} as const;
+
+export type IconName = keyof typeof iconMap;
+export type LucideIconKey = (typeof iconMap)[IconName];
