@@ -19,6 +19,15 @@ Open http://localhost:5173
 - `pnpm typecheck`
 - `pnpm lint`
 
+## Deploy (Render)
+
+Static site settings:
+
+- **Build command:** `pnpm install --frozen-lockfile && pnpm run build`
+- **Publish directory:** `dist` (Vite output — not `build`)
+
+SPA rewrites are in `render.yaml` (`/*` → `/index.html`).
+
 ## Notes
 
 - Design tokens / mock data live in `packages/` inside this project (self-contained).
