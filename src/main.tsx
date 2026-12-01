@@ -18,7 +18,8 @@ const queryClient = new QueryClient({
 });
 
 async function prepare() {
-  if (import.meta.env.DEV) {
+  // MSW only when explicitly enabled — default is live FastAPI
+  if (import.meta.env.DEV && import.meta.env.VITE_USE_MSW === 'true') {
     const { worker } = await import('./msw/browser');
     await worker.start({ onUnhandledRequest: 'bypass' });
   }

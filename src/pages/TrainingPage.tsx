@@ -1,20 +1,15 @@
+import { useTrainingModules } from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { Skeleton } from '@/components/Skeleton';
 import { DataTable } from '@/components/admin/DataTable';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Mail } from 'lucide-react';
 
-type CourseRow = { name: string; completion: string };
-
-const courses: CourseRow[] = [
-  { name: 'Road safety', completion: '92%' },
-  { name: 'First aid', completion: '81%' },
-  { name: 'Conduct', completion: '74%' },
-  { name: 'Helmet checks', completion: '88%' },
-];
+type CourseRow = { id: string; name: string; completion: string };
 
 type RenewalRow = {
   id: string;
@@ -23,12 +18,6 @@ type RenewalRow = {
   due: string;
   bucket: string;
 };
-
-const renewals: RenewalRow[] = [
-  { id: '1', rider: 'Isaac Okello', module: 'Road safety', due: 'Dec 12', bucket: 'Certified' },
-  { id: '2', rider: 'Sam Mugisha', module: 'First aid', due: 'In 18 days', bucket: 'Due 30 days' },
-  { id: '3', rider: 'Brian Kato', module: 'Helmet checks', due: 'Oct 3', bucket: 'Overdue' },
-];
 
 const renewalHelper = createColumnHelper<RenewalRow>();
 
@@ -60,17 +49,34 @@ const renewalColumns = [
 ];
 
 export function TrainingPage() {
+  const modules = useTrainingModules();
+  const courses: CourseRow[] = (modules.data ?? []).map((m) => ({
+    id: m.id,
+    name: m.title,
+    completion: `${m.duration_minutes} min`,
+  }));
+
   return (
     <AdminLayout>
-      <PageHeader title="Training and compliance" subtitle="Mandatory safety modules" />
+      <PageHeader title="Training and compliance" subtitle="Modules from database" />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {courses.map((course) => (
-          <Card key={course.name}>
-            <CardHeader title={course.name} subtitle="Fleet completion" />
-            <p className="text-3xl font-bold text-ink">{course.completion}</p>
+        {modules.isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28" />)
+        ) : courses.length === 0 ? (
+          <Card>
+            <p className="p-4 text-sm text-text-muted">
+              No training modules yet. Create them via `/v1/admin/training/modules`.
+            </p>
           </Card>
-        ))}
+        ) : (
+          courses.map((course) => (
+            <Card key={course.id}>
+              <CardHeader title={course.name} subtitle="Module duration" />
+              <p className="text-3xl font-bold text-ink">{course.completion}</p>
+            </Card>
+          ))
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
@@ -80,8 +86,8 @@ export function TrainingPage() {
       </div>
 
       <Card>
-        <CardHeader title="Renewal queue" subtitle="Upcoming and overdue modules" />
-        <DataTable data={renewals} columns={renewalColumns} pageSize={6} />
+        <CardHeader title="Renewal queue" subtitle="Populate as riders complete modules" />
+        <DataTable data={[] as RenewalRow[]} columns={renewalColumns} pageSize={6} />
       </Card>
     </AdminLayout>
   );

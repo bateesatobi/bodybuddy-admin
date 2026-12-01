@@ -1,4 +1,10 @@
-import { useAdminKpis, useOnlineRiders, useOpenSos, useSosAlerts } from '@/api/hooks';
+import {
+  useAdminKpis,
+  useAnalyticsTripsSeries,
+  useOnlineRiders,
+  useOpenSos,
+  useSosAlerts,
+} from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -8,56 +14,26 @@ import { LineChartCard } from '@/components/admin/LineChart';
 import { LiveMap } from '@/components/admin/LiveMap';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import { mockRiders } from '@boda/mock';
 import { Download, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-const tripsSeries = [
-  { name: 'Mon', trips: 420 },
-  { name: 'Tue', trips: 510 },
-  { name: 'Wed', trips: 480 },
-  { name: 'Thu', trips: 560 },
-  { name: 'Fri', trips: 620 },
-  { name: 'Sat', trips: 710 },
-  { name: 'Sun', trips: 540 },
-];
 
 export function DashboardPage() {
   const kpis = useAdminKpis();
   const online = useOnlineRiders();
   const openSos = useOpenSos();
   const allSos = useSosAlerts();
+  const series = useAnalyticsTripsSeries();
 
   const k = kpis.data;
-  const moses = mockRiders.find((r) => r.plate === 'UBL 482K');
-  const liveTrips = k?.tripsLive ?? 128;
-
-  const feedItems = [
-    {
-      key: 'active',
-      tone: 'danger' as const,
-      title: 'Active',
-      plate: 'UBL 482K',
-      rider: 'Moses Okello',
-      when: '2 min ago',
-      place: 'Ntinda',
-    },
-    {
-      key: 'resolved',
-      tone: 'success' as const,
-      title: 'Resolved',
-      plate: '',
-      rider: '',
-      when: '',
-      place: 'Wandegeya',
-    },
-  ];
+  const liveTrips = k?.tripsLive ?? 0;
+  const tripsSeries =
+    series.data?.map((p) => ({ name: p.name, trips: p.trips ?? p.count ?? 0 })) ?? [];
 
   return (
     <AdminLayout>
       <PageHeader
         title="Good morning, Admin"
-        subtitle="BodyBuddy · shared trips & panic"
+        subtitle="BodyBuddy · live data from Supabase"
         actions={
           <Button variant="secondary" leftIcon={<Download className="h-4 w-4" />}>
             Export report
@@ -70,27 +46,23 @@ export function DashboardPage() {
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36" />)
         ) : (
           <>
-            <KpiCard
-              label="Live shared trips"
-              value={liveTrips}
-              trendLabel="↑12% vs yesterday"
-            />
+            <KpiCard label="Live shared trips" value={liveTrips} trendLabel="From database" />
             <KpiCard
               label="Open panic alerts"
-              value={k?.openSos ?? 2}
+              value={k?.openSos ?? 0}
               trendLabel="Needs action"
               accent="danger"
               hideSpark
             />
             <KpiCard
               label="Yearly subscribers"
-              value={k?.yearlySubscribers ?? 842}
+              value={k?.yearlySubscribers ?? 0}
               trendLabel="Pesapal"
             />
             <KpiCard
               label="Anomaly rate"
-              value={k?.avgRiderScore ?? 4}
-              trendLabel="% of live trips"
+              value={`${k?.anomalyRate ?? 0}%`}
+              trendLabel="% of all trips"
               accent="success"
               hideSpark
             />
@@ -104,7 +76,7 @@ export function DashboardPage() {
             <div>
               <CardHeader
                 title="Live shared trips"
-                subtitle="Kampala · routes BodyBuddy members are watching"
+                subtitle="Online riders & open SOS from the API"
               />
             </div>
             <Chip tone="live" dot>
@@ -119,37 +91,40 @@ export function DashboardPage() {
             heightClass="h-96"
             className="rounded-none border-x-0 border-b-0"
           />
-          <p className="px-4 pb-4 text-sm text-text-muted">{liveTrips.toLocaleString()} shared trips live</p>
+          <p className="px-4 pb-4 text-sm text-text-muted">
+            {(online.data ?? []).length} riders online · {(openSos.data ?? []).length} open SOS
+          </p>
         </Card>
 
         <Card>
           <CardHeader title="Panic feed" subtitle="Incident stream" />
           <ul className="space-y-3">
-            {feedItems.map((item) => (
-              <li key={item.key} className="rounded-md border border-border p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Chip tone={item.tone} dot>
-                    {item.title}
-                  </Chip>
-                  {item.plate ? (
-                    <span className="text-xs font-semibold text-ink">{item.plate}</span>
-                  ) : null}
-                </div>
-                {item.rider ? (
-                  <p className="mt-2 font-semibold text-ink">
-                    {item.rider} · {item.when} · {item.place}
-                  </p>
-                ) : (
-                  <p className="mt-2 font-semibold text-ink">{item.place}</p>
-                )}
+            {(allSos.data ?? []).length === 0 ? (
+              <li className="rounded-md border border-border p-3 text-sm text-text-muted">
+                No SOS alerts yet
               </li>
-            ))}
-            {(allSos.data ?? []).slice(0, 2).map((alert) => (
-              <li key={alert.id} className="rounded-md border border-border p-3 text-sm text-text-muted">
-                {alert.locationName} · {alert.status}
-                {alert.riderId === moses?.id ? ` · ${moses.name}` : null}
-              </li>
-            ))}
+            ) : (
+              (allSos.data ?? []).slice(0, 5).map((alert) => (
+                <li key={alert.id} className="rounded-md border border-border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <Chip
+                      tone={
+                        alert.status === 'active' || alert.status === 'escalated'
+                          ? 'danger'
+                          : 'success'
+                      }
+                      dot
+                    >
+                      {alert.status}
+                    </Chip>
+                    <span className="text-xs text-text-muted">
+                      {alert.triggeredAt ? new Date(alert.triggeredAt).toLocaleString() : ''}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-semibold text-ink">{alert.locationName}</p>
+                </li>
+              ))
+            )}
             <Link to="/sos" className="inline-block text-sm font-semibold text-map-route">
               Open panic command center →
             </Link>
@@ -158,7 +133,15 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-6">
-        <LineChartCard title="Trips this week" subtitle="Mon–Sun shared trips" data={tripsSeries} />
+        {series.isLoading ? (
+          <Skeleton className="h-72" />
+        ) : (
+          <LineChartCard
+            title="Trips over time"
+            subtitle="From database"
+            data={tripsSeries.length ? tripsSeries : [{ name: '—', trips: 0 }]}
+          />
+        )}
       </div>
     </AdminLayout>
   );

@@ -6,6 +6,7 @@ export const ROUTE_ACCESS = {
   'live-trips': ['super_admin', 'safety_agent', 'support'],
   riders: ['super_admin', 'safety_agent', 'support'],
   'rider-verification': ['super_admin', 'support'],
+  kyc: ['super_admin', 'safety_agent', 'support'],
   'rider-performance': ['super_admin', 'safety_agent', 'support'],
   training: ['super_admin', 'safety_agent'],
   payouts: ['super_admin', 'support'],

@@ -7,6 +7,7 @@ import type { AdminRole } from '@boda/types';
 import {
   AlertTriangle,
   BarChart3,
+  BadgeCheck,
   ChevronsLeft,
   ChevronsRight,
   CreditCard,
@@ -42,6 +43,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     title: 'Members',
     items: [
       { key: 'riders', label: 'Members', to: '/riders', icon: Users },
+      { key: 'kyc', label: 'KYC', to: '/kyc', icon: BadgeCheck },
       { key: 'subscriptions', label: 'Subscriptions', to: '/subscriptions', icon: CreditCard },
     ],
   },

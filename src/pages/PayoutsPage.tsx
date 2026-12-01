@@ -1,18 +1,16 @@
-import { usePayouts, useRiders } from '@/api/hooks';
+import { usePayoutSummary, usePayouts, useRiders } from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { KpiCard } from '@/components/KpiCard';
 import { DataTable, StatusPill } from '@/components/admin/DataTable';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
+import type { Payout } from '@boda/types';
 import { formatUgx } from '@boda/types';
 import { createColumnHelper } from '@tanstack/react-table';
 import { RefreshCw, Wallet } from 'lucide-react';
 
-const columnHelper = createColumnHelper<Awaited<ReturnType<typeof import('@boda/mock').payoutRepo.listAll>>[number] & {
-  riderName: string;
-  phone: string;
-}>();
+const columnHelper = createColumnHelper<Payout & { riderName: string; phone: string }>();
 
 const columns = [
   columnHelper.accessor('riderName', { header: 'Rider' }),
@@ -27,6 +25,7 @@ const columns = [
 
 export function PayoutsPage() {
   const payouts = usePayouts();
+  const summary = usePayoutSummary();
   const riders = useRiders();
 
   const rows = (payouts.data ?? []).map((p) => {
@@ -54,10 +53,27 @@ export function PayoutsPage() {
       />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Paid this week" value="UGX 84M" hideSpark trendLabel="Settled" accent="success" />
-        <KpiCard label="Pending" value="UGX 6.1M" trendLabel="212 riders" hideSpark />
-        <KpiCard label="Failed" value={rows.filter((r) => r.status === 'failed').length || 1} trendLabel="Retry needed" accent="danger" hideSpark />
-        <KpiCard label="Next payout" value="Friday" trendLabel="Weekly batch" hideSpark />
+        <KpiCard
+          label="Paid"
+          value={formatUgx(Math.round(summary.data?.paid_total ?? 0))}
+          hideSpark
+          trendLabel="Settled"
+          accent="success"
+        />
+        <KpiCard
+          label="Pending"
+          value={formatUgx(Math.round(summary.data?.pending_total ?? 0))}
+          trendLabel="From database"
+          hideSpark
+        />
+        <KpiCard
+          label="Failed"
+          value={summary.data?.failed_count ?? rows.filter((r) => r.status === 'failed').length}
+          trendLabel="Retry needed"
+          accent="danger"
+          hideSpark
+        />
+        <KpiCard label="Queue size" value={rows.length} trendLabel="All payouts" hideSpark />
       </div>
 
       <Card>

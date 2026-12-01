@@ -89,7 +89,7 @@ export function RidersPage() {
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Online" value={online} trendLabel="Live now" hideSpark />
-        <KpiCard label="Pending review" value={pending || 18} trendLabel="Needs action" hideSpark />
+        <KpiCard label="Pending review" value={pending} trendLabel="Needs action" hideSpark />
         <KpiCard label="Suspended" value={suspended} trendLabel="Watch list" hideSpark />
         <KpiCard label="Training overdue" value={trainingOverdue} trendLabel="Send reminders" accent="danger" hideSpark />
       </div>
@@ -102,7 +102,10 @@ export function RidersPage() {
       />
 
       <DataTable data={filtered} columns={columns} />
-      <p className="mt-3 text-sm text-text-muted">
+      <p className="mt-3 flex flex-wrap gap-4 text-sm text-text-muted">
+        <Link to="/kyc" className="font-semibold text-map-route">
+          Review KYC →
+        </Link>
         <Link to="/rider-verification" className="font-semibold text-map-route">
           Open rider verification →
         </Link>

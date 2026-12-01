@@ -1,8 +1,8 @@
+import { useAdminLogin, useVerifyOtp } from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { useVerifyOtp } from '@/api/hooks';
+import { OtpBoxes } from '@/components/OtpBoxes';
 import { roleLabel, useAuthStore } from '@/store/authStore';
-import { mockAdminUsers } from '@boda/mock';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,22 +22,24 @@ export function LoginPage() {
   const step = useAuthStore((s) => s.step);
   const loginStarted = useAuthStore((s) => s.loginStarted);
   const otpVerified = useAuthStore((s) => s.otpVerified);
-  const demoLoginAs = useAuthStore((s) => s.demoLoginAs);
   const pendingEmail = useAuthStore((s) => s.pendingEmail);
   const logout = useAuthStore((s) => s.logout);
   const verifyOtp = useVerifyOtp();
+  const adminLogin = useAdminLogin();
 
-  const [email, setEmail] = useState('admin@bodybuddy.ug');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('admin@bodybuddy.app');
+  const [password, setPassword] = useState('ChangeMe123!');
   const [code, setCode] = useState('');
+  const [devOtpHint, setDevOtpHint] = useState<string>();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string>();
 
   if (user) return <Navigate to="/" replace />;
 
-  const onEmailSubmit = (e: FormEvent) => {
+  const onEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(undefined);
+    setDevOtpHint(undefined);
     if (!email.includes('@')) {
       setError('Enter a valid work email');
       return;
@@ -46,17 +48,33 @@ export function LoginPage() {
       setError('Enter your password');
       return;
     }
-    loginStarted(email);
+    try {
+      const res = await adminLogin.mutateAsync({ email, password });
+      const otp =
+        res.otp ||
+        /(?:dev code|otp)[:\s]+(\d{4,8})/i.exec(res.message)?.[1] ||
+        '';
+      if (otp) {
+        setCode(otp);
+        setDevOtpHint(otp);
+      }
+      loginStarted(email);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
+    }
   };
 
   const onOtpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(undefined);
     try {
-      const admin = await verifyOtp.mutateAsync({ email: pendingEmail || email, code });
-      otpVerified(admin);
-    } catch {
-      setError('Invalid code — try 123456 for demo');
+      const result = await verifyOtp.mutateAsync({ email: pendingEmail || email, code });
+      otpVerified(result.user, {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid code');
     }
   };
 
@@ -153,7 +171,8 @@ export function LoginPage() {
               <div className="mb-8">
                 <h2 className="text-3xl font-extrabold tracking-tight text-ink">Welcome back</h2>
                 <p className="mt-2 text-sm text-text-muted">
-                  Sign in with your work email. A two-step code is required next.
+                  Sign in with your work email. A local verification code is filled in next — no SMS
+                  or email is sent.
                 </p>
               </div>
 
@@ -165,7 +184,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   leftSlot={<Mail className="h-4 w-4" />}
-                  placeholder="you@bodybuddy.ug"
+                  placeholder="admin@bodybuddy.app"
                 />
                 <Input
                   label="Password"
@@ -208,39 +227,43 @@ export function LoginPage() {
                     {error}
                   </p>
                 ) : null}
-                <Button type="submit" fullWidth size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  Continue
+                <Button
+                  type="submit"
+                  fullWidth
+                  size="lg"
+                  disabled={adminLogin.isPending}
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  {adminLogin.isPending ? 'Signing in…' : 'Continue'}
                 </Button>
               </form>
             </>
           ) : (
-            <>
+            <div className="flex min-h-[28rem] flex-col justify-center text-center">
               <button
                 type="button"
                 onClick={() => logout()}
-                className="mb-6 inline-flex min-h-touch items-center gap-2 text-sm font-semibold text-text-muted hover:text-ink"
+                className="mb-8 inline-flex min-h-touch items-center justify-center gap-2 self-center text-sm font-semibold text-text-muted hover:text-ink"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to email
               </button>
-              <div className="mb-8">
-                <h2 className="text-3xl font-extrabold tracking-tight text-ink">Check your inbox</h2>
-                <p className="mt-2 text-sm text-text-muted">
-                  Enter the 6-digit code sent to{' '}
-                  <span className="font-semibold text-ink">{pendingEmail}</span>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-text-muted">
+                Verification
+              </p>
+              <h2 className="text-3xl font-extrabold tracking-tight text-ink">Confirm sign-in</h2>
+              <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-text-muted">
+                Enter the 6-digit code for{' '}
+                <span className="font-semibold text-ink">{pendingEmail}</span>. Generated in-app —
+                nothing is sent by SMS or email.
+              </p>
+              {devOtpHint ? (
+                <p className="mx-auto mt-4 rounded-lg bg-primary/10 px-3 py-2 text-sm font-semibold text-ink">
+                  Code filled automatically
                 </p>
-              </div>
-              <form onSubmit={onOtpSubmit} className="space-y-5">
-                <Input
-                  label="Verification code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="••••••"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  leftSlot={<Lock className="h-4 w-4" />}
-                  className="tracking-[0.35em]"
-                />
+              ) : null}
+              <form onSubmit={onOtpSubmit} className="mt-8 space-y-6">
+                <OtpBoxes value={code} onChange={setCode} />
                 {error ? (
                   <p
                     className="rounded-md border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
@@ -257,42 +280,20 @@ export function LoginPage() {
                 >
                   {verifyOtp.isPending ? 'Verifying…' : 'Verify & sign in'}
                 </Button>
-                <p className="text-center text-sm text-text-muted">
-                  Didn’t get a code?{' '}
-                  <button
-                    type="button"
-                    className="font-semibold text-ink underline-offset-2 hover:underline"
-                  >
-                    Resend
-                  </button>
-                </p>
               </form>
-            </>
+            </div>
           )}
 
-          <div className="mt-10 border-t border-border pt-6">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Quick demo access
-            </p>
-            <div className="grid gap-2">
-              {mockAdminUsers.map((admin) => (
-                <button
-                  key={admin.id}
-                  type="button"
-                  onClick={() => demoLoginAs(admin)}
-                  className="flex min-h-touch items-center justify-between rounded-xl border border-border bg-surface-elevated px-4 text-left transition-colors hover:border-ink/30 hover:bg-paper"
-                >
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">{admin.name}</span>
-                    <span className="block text-xs text-text-muted">
-                      {roleLabel(admin.role)} · {admin.city}
-                    </span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-text-muted" />
-                </button>
-              ))}
+          {step === 'credentials' ? (
+            <div className="mt-10 border-t border-border pt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                Seeded admin
+              </p>
+              <p className="text-sm text-text-muted">
+                {roleLabel('super_admin')} · admin@bodybuddy.app · password prefilled
+              </p>
             </div>
-          </div>
+          ) : null}
         </div>
       </main>
     </div>

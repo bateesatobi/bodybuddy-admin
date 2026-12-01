@@ -9,6 +9,7 @@ import { PayoutsPage } from '@/pages/PayoutsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SubscriptionsPage } from '@/pages/SubscriptionsPage';
 import { RiderPerformancePage } from '@/pages/RiderPerformancePage';
+import { KycPage } from '@/pages/KycPage';
 import { RiderVerificationPage } from '@/pages/RiderVerificationPage';
 import { RidersPage } from '@/pages/RidersPage';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -68,6 +69,16 @@ export function App() {
               <RequireAuth>
                 <RequireRoute routeKey="rider-verification">
                   <RiderVerificationPage />
+                </RequireRoute>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/kyc"
+            element={
+              <RequireAuth>
+                <RequireRoute routeKey="kyc">
+                  <KycPage />
                 </RequireRoute>
               </RequireAuth>
             }

@@ -6,7 +6,6 @@ import { FilterChips } from '@/components/admin/FilterChips';
 import { LiveMap } from '@/components/admin/LiveMap';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import { mockPassengers } from '@boda/mock';
 import type { Trip } from '@boda/types';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
@@ -74,11 +73,12 @@ export function LiveTripsPage() {
   const rows: LiveTripRow[] = useMemo(() => {
     return (active.data ?? []).map((trip) => {
       const rider = riders.data?.find((r) => r.id === trip.riderId);
-      const passenger = mockPassengers.find((p) => p.id === trip.passengerId);
-      const sharer = trip.sharerName ?? passenger?.name ?? 'Member';
+      const sharer =
+        trip.sharerName ??
+        (trip.passengerId ? `Member ${trip.passengerId.slice(0, 8)}` : 'Member');
       return {
         ...trip,
-        riderName: rider?.name ?? trip.riderId,
+        riderName: rider?.name ?? (trip.riderId || 'Unassigned'),
         passengerName: formatPassenger(sharer),
         sharing: (trip.sharedWithIds?.length ?? 0) > 0 || trip.shareCode ? 'Shared' : 'Private',
       };

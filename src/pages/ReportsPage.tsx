@@ -1,5 +1,7 @@
+import { useReports } from '@/api/hooks';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { Skeleton } from '@/components/Skeleton';
 import { DataTable } from '@/components/admin/DataTable';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -11,13 +13,6 @@ type ReportCase = {
   severity: string;
   status: string;
 };
-
-const cases: ReportCase[] = [
-  { id: '#R-210', title: 'No helmet', severity: 'High', status: 'Open' },
-  { id: '#R-211', title: 'Unsafe riding', severity: 'Medium', status: 'In review' },
-  { id: '#R-212', title: 'Plate mismatch', severity: 'High', status: 'Open' },
-  { id: '#R-213', title: 'Late SOS response', severity: 'Low', status: 'Closed' },
-];
 
 const columnHelper = createColumnHelper<ReportCase>();
 
@@ -39,7 +34,11 @@ const columns = [
   columnHelper.accessor('status', {
     header: 'Status',
     cell: (c) => (
-      <Chip tone={c.getValue() === 'Open' ? 'danger' : c.getValue() === 'In review' ? 'warning' : 'success'}>
+      <Chip
+        tone={
+          c.getValue() === 'Open' ? 'danger' : c.getValue() === 'In review' ? 'warning' : 'success'
+        }
+      >
         {c.getValue()}
       </Chip>
     ),
@@ -47,15 +46,23 @@ const columns = [
 ];
 
 export function ReportsPage() {
+  const reports = useReports();
+  const cases = (reports.data ?? []) as ReportCase[];
   const openCount = cases.filter((c) => c.status === 'Open' || c.status === 'In review').length;
 
   return (
     <AdminLayout>
-      <PageHeader title="Reports" subtitle={`${openCount} open`} />
+      <PageHeader title="Reports" subtitle={`${openCount} open · from database`} />
 
       <Card>
         <CardHeader title="Rider cases" subtitle="Safety and compliance queue" />
-        <DataTable data={cases} columns={columns} pageSize={6} />
+        {reports.isLoading ? (
+          <Skeleton className="h-48" />
+        ) : cases.length === 0 ? (
+          <p className="p-4 text-sm text-text-muted">No reports filed yet.</p>
+        ) : (
+          <DataTable data={cases} columns={columns} pageSize={6} />
+        )}
       </Card>
     </AdminLayout>
   );

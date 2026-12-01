@@ -135,6 +135,64 @@ export const VerificationDocSchema = z.object({
 });
 export type VerificationDoc = z.infer<typeof VerificationDocSchema>;
 
+export const KycDocTypeSchema = z.enum(['national_id', 'passport', 'selfie']);
+export type KycDocType = z.infer<typeof KycDocTypeSchema>;
+
+export const KycStatusSchema = z.enum([
+  'none',
+  'pending',
+  'approved',
+  'rejected',
+  'changes_requested',
+]);
+export type KycStatus = z.infer<typeof KycStatusSchema>;
+
+export const KycDocumentSchema = z.object({
+  id: z.string(),
+  docType: KycDocTypeSchema,
+  status: z.enum(['pending', 'approved', 'changes_requested', 'rejected']),
+  mimeType: z.string(),
+  reviewerNote: z.string().nullable().optional(),
+  imageBase64: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+});
+export type KycDocument = z.infer<typeof KycDocumentSchema>;
+
+export const AdminKycUserSummarySchema = z.object({
+  userId: z.string(),
+  fullName: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  role: UserRoleSchema,
+  kycStatus: KycStatusSchema,
+  docsPending: z.number().int(),
+  submittedAt: z.string().nullable().optional(),
+});
+export type AdminKycUserSummary = z.infer<typeof AdminKycUserSummarySchema>;
+
+export const AdminBuddySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  relationshipLabel: z.string().nullable().optional(),
+  linkedUserId: z.string().nullable().optional(),
+  isOnline: z.boolean(),
+  hasApp: z.boolean(),
+});
+export type AdminBuddy = z.infer<typeof AdminBuddySchema>;
+
+export const AdminKycUserDetailSchema = AdminKycUserSummarySchema.extend({
+  avatarUrl: z.string().nullable().optional(),
+  phoneVerified: z.boolean(),
+  emailVerified: z.boolean(),
+  isActive: z.boolean(),
+  createdAt: z.string().nullable().optional(),
+  buddyCount: z.number().int().optional(),
+  buddies: z.array(AdminBuddySchema).optional(),
+  documents: z.array(KycDocumentSchema),
+});
+export type AdminKycUserDetail = z.infer<typeof AdminKycUserDetailSchema>;
+
 export const ReviewSchema = z.object({
   id: z.string(),
   tripId: z.string(),

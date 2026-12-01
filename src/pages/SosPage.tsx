@@ -8,7 +8,6 @@ import { useToast } from '@/components/Toast';
 import { LiveMap } from '@/components/admin/LiveMap';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import { mockPassengers } from '@boda/mock';
 import { CheckCircle2, Phone, ShieldAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -40,10 +39,10 @@ export function SosPage() {
     boardAlerts[0];
 
   const rider = riders.data?.find((r) => r.id === selected?.riderId);
-  const passenger = mockPassengers.find((p) => p.id === selected?.passengerId);
+  const passengerName = selected?.passengerId ? `Member ${selected.passengerId.slice(0, 8)}` : 'Passenger';
   const doneSteps = selected ? playbookDone[selected.id] ?? [] : [];
 
-  const openCount = open.data?.length ?? 2;
+  const openCount = open.data?.length ?? 0;
 
   const toggleStep = (stepId: string) => {
     if (!selected) return;
@@ -121,7 +120,7 @@ export function SosPage() {
               <div className="mb-4 space-y-3 rounded-md border border-border bg-paper px-3 py-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Passenger</p>
-                  <p className="font-semibold text-ink">{passenger?.name ?? 'Sari Putri'}</p>
+                  <p className="font-semibold text-ink">{passengerName}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Avatar name={rider?.name ?? 'Moses Okello'} size="sm" />
