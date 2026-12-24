@@ -30,7 +30,7 @@ export function KpiCard({
       ? primitiveColors.danger
       : accent === 'success'
         ? primitiveColors.success
-        : primitiveColors.ink;
+        : primitiveColors.whatsappPrimary;
 
   return (
     <Card className="flex flex-col gap-2">

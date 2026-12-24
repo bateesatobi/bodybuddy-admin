@@ -166,6 +166,11 @@ export function Topbar() {
           >
             <Menu className="h-5 w-5" />
           </button>
+          <img
+            src="/logo.png"
+            alt="BodyBuddy"
+            className="h-8 w-8 shrink-0 rounded-lg object-contain shadow-sm lg:hidden"
+          />
 
           <div ref={searchRef} className="relative w-full min-w-[160px] flex-1 sm:max-w-md">
             <form onSubmit={onSearchSubmit}>

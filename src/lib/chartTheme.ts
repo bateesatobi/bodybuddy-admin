@@ -1,7 +1,7 @@
 import { primitiveColors } from '@boda/tokens';
 
 export const chartColors = {
-  primary: primitiveColors.ink,
+  primary: primitiveColors.whatsappPrimary,
   ink: primitiveColors.ink,
   muted: primitiveColors.mutedSoft,
   success: primitiveColors.success,
@@ -9,9 +9,9 @@ export const chartColors = {
   danger: primitiveColors.danger,
   route: primitiveColors.mapRoute,
   segments: [
-    primitiveColors.ink,
-    primitiveColors.mapRoute,
-    primitiveColors.success,
+    primitiveColors.whatsappPrimary,
+    primitiveColors.whatsappTeal,
+    primitiveColors.inkSidebarMid,
     primitiveColors.warning,
     primitiveColors.danger,
   ],

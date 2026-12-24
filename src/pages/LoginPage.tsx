@@ -56,24 +56,26 @@ export function LoginPage() {
   return (
     <div className="h-full overflow-y-auto bg-paperAdmin">
       <div className="grid min-h-full lg:grid-cols-2">
-        <aside className="relative hidden overflow-hidden bg-ink lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+        <aside className="sidebar-gradient relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
           <div
-            className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-map-route/20 blur-3xl"
+            className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-success/25 blur-3xl"
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute -bottom-20 -right-16 h-72 w-72 rounded-full bg-white/10 blur-3xl"
+            className="pointer-events-none absolute -bottom-20 -right-16 h-72 w-72 rounded-full bg-primary-soft/20 blur-3xl"
             aria-hidden
           />
 
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-base font-extrabold text-ink">
-                BB
-              </span>
+              <img
+                src="/logo.png"
+                alt="BodyBuddy"
+                className="h-11 w-11 rounded-xl object-contain shadow-md"
+              />
               <div>
                 <p className="text-lg font-bold text-white">BodyBuddy</p>
-                <p className="text-sm text-white/65">Safety operations</p>
+                <p className="text-sm text-white/75">Safety operations</p>
               </div>
             </div>
           </div>
@@ -135,9 +137,11 @@ export function LoginPage() {
           <div className="mx-auto w-full max-w-[420px]">
             <div className="mb-8 lg:hidden">
               <div className="mb-6 flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-extrabold text-onPrimary">
-                  BB
-                </span>
+                <img
+                  src="/logo.png"
+                  alt="BodyBuddy"
+                  className="h-10 w-10 rounded-xl object-contain shadow-sm"
+                />
                 <p className="text-base font-bold text-ink">BodyBuddy Admin</p>
               </div>
             </div>

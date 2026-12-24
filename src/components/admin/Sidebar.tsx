@@ -117,14 +117,16 @@ export function Sidebar() {
             isCollapsed ? 'flex-col gap-3 px-2' : 'gap-2 px-4',
           )}
         >
-          <div className={cn('flex min-w-0 items-center gap-2', isCollapsed && 'justify-center')}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold text-ink">
-              BB
-            </span>
+          <div className={cn('flex min-w-0 items-center gap-2.5', isCollapsed && 'justify-center')}>
+            <img
+              src="/logo.png"
+              alt="BodyBuddy"
+              className="h-9 w-9 shrink-0 rounded-lg object-contain shadow-sm"
+            />
             {!isCollapsed ? (
               <div className="min-w-0">
                 <p className="truncate text-base font-bold leading-tight">BodyBuddy</p>
-                <p className="truncate text-xs text-white/70">Ops</p>
+                <p className="truncate text-xs text-white/75">Ops</p>
               </div>
             ) : null}
           </div>
@@ -186,7 +188,7 @@ export function Sidebar() {
                           cn(
                             'flex min-h-touch items-center rounded-md text-sm font-medium text-white/80 transition-colors hover:bg-ink-mid hover:text-white',
                             isCollapsed ? 'justify-center px-0' : 'gap-3 px-3',
-                            isActive && 'bg-white font-semibold text-ink hover:bg-white hover:text-ink',
+                            isActive && 'bg-white font-semibold text-primary hover:bg-white hover:text-primary',
                           )
                         }
                       >

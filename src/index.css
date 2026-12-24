@@ -10,7 +10,7 @@
   }
 
   *:focus-visible {
-    @apply outline-2 outline-offset-2 outline-ink;
+    @apply outline-2 outline-offset-2 outline-primary;
   }
 }
 

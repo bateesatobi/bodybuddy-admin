@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 520" fill="none">
   <defs>
     <linearGradient id="skyTall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#EEEEEE"/>
-      <stop offset="55%" stop-color="#000000"/>
-      <stop offset="100%" stop-color="#276EF1"/>
+      <stop offset="0%" stop-color="#D9FDD3"/>
+      <stop offset="55%" stop-color="#075E54"/>
+      <stop offset="100%" stop-color="#25D366"/>
     </linearGradient>
   </defs>
   <rect width="390" height="520" fill="url(#skyTall)"/>
-  <path d="M0 360h32v-50h20v-30h16v30h24v-58h22v58h18v-40h26v40h20v-26h22v26h32v-66h24v66h28v-36h20v36h26v-46h22v46h32v-30h24V520H0V360z" fill="#000000"/>
-  <g fill="#EEEEEE">
+  <path d="M0 360h32v-50h20v-30h16v30h24v-58h22v58h18v-40h26v40h20v-26h22v26h32v-66h24v66h28v-36h20v36h26v-46h22v46h32v-30h24V520H0V360z" fill="#075E54"/>
+  <g fill="#D9FDD3">
     <rect x="40" y="330" width="5" height="6" rx="0.5"/>
     <rect x="50" y="330" width="5" height="6" rx="0.5"/>
     <rect x="88" y="310" width="5" height="6" rx="0.5"/>
@@ -18,13 +18,13 @@
     <rect x="310" y="328" width="5" height="6" rx="0.5"/>
   </g>
   <g transform="translate(120 300)">
-    <ellipse cx="70" cy="90" rx="70" ry="10" fill="#000000" opacity="0.12"/>
-    <circle cx="30" cy="80" r="18" stroke="#000000" stroke-width="5" fill="none"/>
-    <circle cx="120" cy="80" r="18" stroke="#000000" stroke-width="5" fill="none"/>
-    <path d="M30 80h32l18-22h28l16 22h-12" stroke="#000000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <circle cx="78" cy="28" r="14" fill="#276EF1" stroke="#000000" stroke-width="3"/>
-    <path d="M68 40c0 12 6 22 14 22s12-10 12-22" fill="#000000"/>
-    <circle cx="104" cy="32" r="12" fill="#276EF1" stroke="#000000" stroke-width="3"/>
-    <path d="M96 42c0 10 4 18 10 18s9-8 9-18" fill="#000000"/>
+    <ellipse cx="70" cy="90" rx="70" ry="10" fill="#075E54" opacity="0.12"/>
+    <circle cx="30" cy="80" r="18" stroke="#075E54" stroke-width="5" fill="none"/>
+    <circle cx="120" cy="80" r="18" stroke="#075E54" stroke-width="5" fill="none"/>
+    <path d="M30 80h32l18-22h28l16 22h-12" stroke="#075E54" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="78" cy="28" r="14" fill="#25D366" stroke="#075E54" stroke-width="3"/>
+    <path d="M68 40c0 12 6 22 14 22s12-10 12-22" fill="#075E54"/>
+    <circle cx="104" cy="32" r="12" fill="#25D366" stroke="#075E54" stroke-width="3"/>
+    <path d="M96 42c0 10 4 18 10 18s9-8 9-18" fill="#075E54"/>
   </g>
 </svg>
