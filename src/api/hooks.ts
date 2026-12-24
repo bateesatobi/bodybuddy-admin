@@ -50,6 +50,7 @@ type ApiKycDetail = ApiKycSummary & {
     mime_type: string;
     reviewer_note?: string | null;
     image_base64?: string | null;
+    image_url?: string | null;
     created_at?: string;
   }>;
 };
@@ -92,6 +93,7 @@ function mapKycDetail(row: ApiKycDetail): AdminKycUserDetail {
       mimeType: d.mime_type,
       reviewerNote: d.reviewer_note ?? null,
       imageBase64: d.image_base64 ?? null,
+      imageUrl: d.image_url ?? null,
       createdAt: d.created_at,
     })),
   };

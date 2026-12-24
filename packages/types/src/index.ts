@@ -167,6 +167,7 @@ export const KycDocumentSchema = z.object({
   mimeType: z.string(),
   reviewerNote: z.string().nullable().optional(),
   imageBase64: z.string().nullable().optional(),
+  imageUrl: z.string().nullable().optional(),
   createdAt: z.string().optional(),
 });
 export type KycDocument = z.infer<typeof KycDocumentSchema>;

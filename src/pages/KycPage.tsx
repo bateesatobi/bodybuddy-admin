@@ -248,7 +248,7 @@ export function KycPage() {
 
                 <div className="grid gap-4 md:grid-cols-3">
                   {detail.data.documents.map((doc) => {
-                    const src = dataUrl(doc.mimeType, doc.imageBase64);
+                    const src = doc.imageUrl || dataUrl(doc.mimeType, doc.imageBase64);
                     const label = docLabel(doc.docType);
                     return (
                       <div key={doc.id} className="rounded-md border border-border p-3">
