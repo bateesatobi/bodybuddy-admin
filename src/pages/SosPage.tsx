@@ -350,7 +350,7 @@ export function SosPage() {
                   {passengerPhone ? (
                     <a
                       href={`tel:${passengerPhone}`}
-                      className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-base font-semibold text-onPrimary transition-colors hover:bg-yellow-500"
+                      className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-base font-semibold text-onPrimary transition-colors hover:bg-primary-muted"
                     >
                       <Phone className="h-4 w-4" aria-hidden />
                       Call passenger ({passengerPhone})

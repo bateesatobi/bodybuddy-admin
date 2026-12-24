@@ -118,7 +118,7 @@ export function Sidebar() {
           )}
         >
           <div className={cn('flex min-w-0 items-center gap-2', isCollapsed && 'justify-center')}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary font-bold text-onPrimary">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold text-ink">
               BB
             </span>
             {!isCollapsed ? (
@@ -184,9 +184,9 @@ export function Sidebar() {
                         onClick={isMobileDrawer ? () => setMobileOpen(false) : undefined}
                         className={({ isActive }) =>
                           cn(
-                            'flex min-h-touch items-center rounded-md text-sm font-medium text-white/85 transition-colors hover:bg-ink-mid hover:text-white',
+                            'flex min-h-touch items-center rounded-md text-sm font-medium text-white/80 transition-colors hover:bg-ink-mid hover:text-white',
                             isCollapsed ? 'justify-center px-0' : 'gap-3 px-3',
-                            isActive && 'bg-ink-mid text-primary',
+                            isActive && 'bg-white font-semibold text-ink hover:bg-white hover:text-ink',
                           )
                         }
                       >

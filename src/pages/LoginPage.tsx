@@ -58,17 +58,17 @@ export function LoginPage() {
       <div className="grid min-h-full lg:grid-cols-2">
         <aside className="relative hidden overflow-hidden bg-ink lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
           <div
-            className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl"
+            className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-map-route/20 blur-3xl"
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute -bottom-20 -right-16 h-72 w-72 rounded-full bg-danger/20 blur-3xl"
+            className="pointer-events-none absolute -bottom-20 -right-16 h-72 w-72 rounded-full bg-white/10 blur-3xl"
             aria-hidden
           />
 
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-base font-extrabold text-onPrimary">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-base font-extrabold text-ink">
                 BB
               </span>
               <div>
@@ -80,7 +80,7 @@ export function LoginPage() {
 
           <div className="relative z-10 max-w-lg space-y-8">
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                 Shared-trip safety network
               </p>
               <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white xl:text-5xl">
@@ -114,7 +114,7 @@ export function LoginPage() {
                   key={item.title}
                   className="flex gap-3 rounded-xl border border-white/10 bg-white/5 p-4"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
                     <item.icon className="h-5 w-5" aria-hidden />
                   </span>
                   <div>

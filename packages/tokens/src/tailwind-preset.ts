@@ -75,7 +75,7 @@ export const bodaTailwindPreset = {
           park: lightSemantic.mapPark,
           route: lightSemantic.mapRoute,
         },
-        yellow: primitiveColors.yellow,
+        neutral: primitiveColors.neutral,
         paper: primitiveColors.paper,
         paperAdmin: primitiveColors.paperAdmin,
       },

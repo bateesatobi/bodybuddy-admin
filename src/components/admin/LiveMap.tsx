@@ -41,7 +41,7 @@ export function LiveMap({
     () =>
       L.divIcon({
         className: '',
-        html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;background:${primitiveColors.yellow[400]};border:2px solid ${primitiveColors.ink};box-shadow:${shadows.card.css}"></span>`,
+        html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;background:${primitiveColors.ink};border:2px solid ${primitiveColors.white};box-shadow:${shadows.card.css}"></span>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
       }),
@@ -107,7 +107,7 @@ export function LiveMap({
         <p className="mb-1 font-semibold text-ink">Legend</p>
         <ul className="space-y-1 text-text-muted">
           <li className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-ink" aria-hidden />{' '}
+            <span className="h-2.5 w-2.5 rounded-full bg-ink ring-2 ring-border" aria-hidden />{' '}
             Rider
           </li>
           <li className="flex items-center gap-2">
