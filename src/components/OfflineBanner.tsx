@@ -24,8 +24,8 @@ export function OfflineBanner() {
       className="flex items-center justify-center gap-2 bg-warning-bg px-4 py-2 text-sm font-medium text-warning"
       role="alert"
     >
-      <WifiOff className="h-4 w-4" />
-      You are offline — actions are queued until connection returns.
+      <WifiOff className="h-4 w-4" aria-hidden />
+      You are offline — reconnect to load or save changes.
     </div>
   );
 }

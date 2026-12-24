@@ -33,7 +33,7 @@ export function OtpBoxes({ value, onChange, autoFocus = true, className }: OtpBo
               className={cn(
                 'flex h-14 w-11 items-center justify-center rounded-xl border-2 bg-surface-elevated text-2xl font-bold text-ink transition',
                 filled ? 'border-ink' : 'border-border-input',
-                active && 'border-primary shadow-[0_0_0_3px_rgba(255,212,59,0.25)]',
+                active && 'border-primary ring-4 ring-primary/30',
               )}
               aria-hidden
             >

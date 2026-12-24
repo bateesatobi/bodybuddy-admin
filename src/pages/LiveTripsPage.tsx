@@ -1,6 +1,10 @@
 import { useActiveTrips, useOnlineRiders, useRiders } from '@/api/hooks';
+import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Skeleton } from '@/components/Skeleton';
 import { DataTable, StatusPill } from '@/components/admin/DataTable';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { LiveMap } from '@/components/admin/LiveMap';
@@ -9,9 +13,10 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import type { Trip } from '@boda/types';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 type LiveTripRow = Trip & {
-  riderName: string;
+  resolvedRiderName: string;
   passengerName: string;
   sharing: string;
 };
@@ -21,9 +26,10 @@ const columnHelper = createColumnHelper<LiveTripRow>();
 const columns = [
   columnHelper.accessor('id', {
     header: 'Trip',
-    cell: (c) => c.getValue().replace('trip_', '#').toUpperCase(),
+    cell: (c) => `#${c.getValue().replace(/^trip_/, '').slice(0, 8).toUpperCase()}`,
   }),
   columnHelper.accessor('passengerName', { header: 'Sharer' }),
+  columnHelper.accessor('resolvedRiderName', { header: 'Rider' }),
   columnHelper.display({
     id: 'route',
     header: 'Route',
@@ -31,7 +37,10 @@ const columns = [
   }),
   columnHelper.accessor('etaMinutes', {
     header: 'ETA',
-    cell: (c) => `${c.getValue() ?? '—'} min`,
+    cell: (c) => {
+      const val = c.getValue();
+      return val !== undefined ? `${val} min` : '—';
+    },
   }),
   columnHelper.display({
     id: 'watchers',
@@ -62,7 +71,11 @@ export function LiveTripsPage() {
   const active = useActiveTrips();
   const riders = useRiders();
   const online = useOnlineRiders();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filter, setFilter] = useState('All');
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+
+  const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
 
   const formatPassenger = (name: string) => {
     const [first, last] = name.split(' ');
@@ -78,7 +91,7 @@ export function LiveTripsPage() {
         (trip.passengerId ? `Member ${trip.passengerId.slice(0, 8)}` : 'Member');
       return {
         ...trip,
-        riderName: rider?.name ?? (trip.riderId || 'Unassigned'),
+        resolvedRiderName: trip.riderName || rider?.name || 'Unassigned',
         passengerName: formatPassenger(sharer),
         sharing: (trip.sharedWithIds?.length ?? 0) > 0 || trip.shareCode ? 'Shared' : 'Private',
       };
@@ -86,47 +99,105 @@ export function LiveTripsPage() {
   }, [active.data, riders.data]);
 
   const filtered = useMemo(() => {
+    let list = rows;
     switch (filter) {
       case 'Shared':
-        return rows.filter((r) => (r.sharedWithIds?.length ?? 0) > 0 || r.shareCode);
+        list = list.filter((r) => (r.sharedWithIds?.length ?? 0) > 0 || Boolean(r.shareCode));
+        break;
       case 'Night rides':
-        return rows.filter((r) => r.isNight);
+        list = list.filter((r) => r.isNight);
+        break;
       case 'RideCheck':
-        return rows.filter((r) => r.rideCheckPending || (r.anomaly && r.anomaly !== 'none'));
+        list = list.filter((r) => r.rideCheckPending || (r.anomaly && r.anomaly !== 'none'));
+        break;
       case 'Flagged':
-        return rows.filter(
-          (r) => r.anomaly === 'long_stop' || r.anomaly === 'route_deviation' || r.anomaly === 'no_movement',
+        list = list.filter(
+          (r) =>
+            r.anomaly === 'long_stop' ||
+            r.anomaly === 'route_deviation' ||
+            r.anomaly === 'no_movement',
         );
+        break;
       case 'All':
       default:
-        return rows;
+        break;
     }
-  }, [filter, rows]);
 
-  const count = active.data?.length ?? rows.length;
-  const focusTrip = active.data?.[0];
+    if (searchQuery) {
+      list = list.filter(
+        (r) =>
+          r.id.toLowerCase().includes(searchQuery) ||
+          r.passengerName.toLowerCase().includes(searchQuery) ||
+          r.resolvedRiderName.toLowerCase().includes(searchQuery) ||
+          r.pickupName.toLowerCase().includes(searchQuery) ||
+          r.dropoffName.toLowerCase().includes(searchQuery),
+      );
+    }
+
+    return list;
+  }, [filter, rows, searchQuery]);
+
+  const count = active.data?.length ?? 0;
+  const focusTrip = useMemo(
+    () => filtered.find((t) => t.id === selectedTripId) ?? filtered[0] ?? null,
+    [filtered, selectedTripId],
+  );
 
   return (
     <AdminLayout>
       <PageHeader
         title="Shared trips"
-        subtitle={`${count} on this feed · in-app watchers on the map`}
+        subtitle={`${count} active trip${count === 1 ? '' : 's'} · click a row to focus its route on the map`}
       />
 
-      <FilterChips
-        className="mb-4"
-        options={['All', 'Shared', 'Night rides', 'RideCheck', 'Flagged']}
-        value={filter}
-        onChange={setFilter}
-      />
+      {active.isError || online.isError ? (
+        <ErrorBanner
+          title="Unable to load live trips"
+          message={active.error?.message || online.error?.message}
+          onRetry={() => {
+            void active.refetch();
+            void online.refetch();
+          }}
+        />
+      ) : null}
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <FilterChips
+          options={['All', 'Shared', 'Night rides', 'RideCheck', 'Flagged']}
+          value={filter}
+          onChange={setFilter}
+        />
+        {searchQuery ? (
+          <div className="flex items-center gap-2 text-sm">
+            <Chip tone="primary">Search: {searchParams.get('q')}</Chip>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                searchParams.delete('q');
+                setSearchParams(searchParams);
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       <Card className="mb-6" padding="none">
         <div className="p-4">
-          <CardHeader title="Live map" subtitle="Shared routes BodyBuddy members are watching" />
+          <CardHeader
+            title="Live map"
+            subtitle={
+              focusTrip
+                ? `Focused route: ${focusTrip.pickupName} → ${focusTrip.dropoffName}`
+                : 'Shared routes BodyBuddy members are watching'
+            }
+          />
         </div>
         <LiveMap
           riders={online.data ?? []}
-          tripRoute={focusTrip ?? null}
+          tripRoute={focusTrip}
           liveCount={count}
           heightClass="h-80"
           className="rounded-none border-x-0 border-b-0"
@@ -135,13 +206,36 @@ export function LiveTripsPage() {
 
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm text-text-muted">
-          Showing {filtered.length} on this page · {count} active from API
+          Showing {filtered.length} of {count} active trip{count === 1 ? '' : 's'}
         </p>
         <Chip tone="live" dot>
           Live
         </Chip>
       </div>
-      <DataTable data={filtered} columns={columns} pageSize={8} />
+
+      {active.isLoading ? (
+        <Skeleton className="h-64" />
+      ) : (
+        <DataTable
+          data={filtered}
+          columns={columns}
+          pageSize={8}
+          onRowClick={(row) => setSelectedTripId(row.id)}
+          isRowSelected={(row) => row.id === focusTrip?.id}
+          empty={
+            <Card>
+              <EmptyState
+                title="No matching active trips"
+                description={
+                  count === 0
+                    ? 'Active shared trips will appear here automatically.'
+                    : 'Try clearing your filter or search query.'
+                }
+              />
+            </Card>
+          }
+        />
+      )}
     </AdminLayout>
   );
 }

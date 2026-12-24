@@ -9,10 +9,15 @@ interface DonutChartProps {
 }
 
 export function DonutChartCard({ title, subtitle, data }: DonutChartProps) {
+  const summary = data.map((d) => `${d.name}: ${d.value}`).join(', ');
   return (
     <Card>
       <CardHeader title={title} subtitle={subtitle} />
-      <div className="h-56 w-full">
+      <div
+        className="h-56 w-full"
+        role="img"
+        aria-label={`${title} donut chart${summary ? ` — ${summary}` : ''}`}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -24,7 +29,10 @@ export function DonutChartCard({ title, subtitle, data }: DonutChartProps) {
               paddingAngle={2}
             >
               {data.map((entry, index) => (
-                <Cell key={entry.name} fill={chartColors.segments[index % chartColors.segments.length]} />
+                <Cell
+                  key={entry.name}
+                  fill={chartColors.segments[index % chartColors.segments.length]}
+                />
               ))}
             </Pie>
             <Tooltip />
@@ -37,6 +45,7 @@ export function DonutChartCard({ title, subtitle, data }: DonutChartProps) {
             <span
               className="h-2.5 w-2.5 rounded-sm"
               style={{ backgroundColor: chartColors.segments[i % chartColors.segments.length] }}
+              aria-hidden
             />
             {d.name} ({d.value})
           </li>

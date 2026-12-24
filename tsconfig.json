@@ -18,8 +18,7 @@
       "@boda/tokens": ["./packages/tokens/src/index.ts"],
       "@boda/tokens/*": ["./packages/tokens/src/*"],
       "@boda/assets": ["./packages/assets/src/index.ts"],
-      "@boda/types": ["./packages/types/src/index.ts"],
-      "@boda/mock": ["./packages/mock/src/index.ts"]
+      "@boda/types": ["./packages/types/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

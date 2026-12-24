@@ -1,8 +1,8 @@
 import { Card } from '@/components/Card';
 import { cn } from '@/lib/utils';
+import { primitiveColors } from '@boda/tokens';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Line, LineChart, ResponsiveContainer } from 'recharts';
-import { primitiveColors } from '@boda/tokens';
 
 interface KpiCardProps {
   label: string;
@@ -23,7 +23,8 @@ export function KpiCard({
   accent = 'default',
   hideSpark,
 }: KpiCardProps) {
-  const data = (spark ?? [12, 18, 15, 22, 20, 28, 25]).map((v, i) => ({ i, v }));
+  const hasSpark = !hideSpark && Array.isArray(spark) && spark.length > 0;
+  const data = hasSpark ? spark.map((v, i) => ({ i, v })) : [];
   const lineColor =
     accent === 'danger'
       ? primitiveColors.danger
@@ -42,7 +43,7 @@ export function KpiCard({
               'text-xs font-semibold',
               accent === 'danger' && 'text-danger',
               accent === 'success' && 'text-success',
-              accent === 'default' && 'text-success',
+              accent === 'default' && 'text-text-muted',
             )}
           >
             {trendLabel}
@@ -59,8 +60,8 @@ export function KpiCard({
           </span>
         ) : null}
       </div>
-      {!hideSpark ? (
-        <div className="h-10 w-full">
+      {hasSpark ? (
+        <div className="h-10 w-full" role="img" aria-label={`${label} trend sparkline`}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
               <Line

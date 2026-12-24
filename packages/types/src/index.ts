@@ -14,6 +14,7 @@ export type LatLng = z.infer<typeof LatLngSchema>;
 
 export const RiderSchema = z.object({
   id: z.string(),
+  userId: z.string().optional(),
   name: z.string(),
   phone: z.string(),
   plate: z.string(),
@@ -55,6 +56,8 @@ export type TripStatus = z.infer<typeof TripStatusSchema>;
 export const TripSchema = z.object({
   id: z.string(),
   riderId: z.string(),
+  riderUserId: z.string().nullable().optional(),
+  riderName: z.string().nullable().optional(),
   passengerId: z.string(),
   status: TripStatusSchema,
   pickupName: z.string(),
@@ -63,17 +66,18 @@ export const TripSchema = z.object({
   dropoff: LatLngSchema,
   fareUgx: z.number().int().nonnegative(),
   etaMinutes: z.number().int().nonnegative().optional(),
-  startedAt: z.string().datetime().optional(),
-  completedAt: z.string().datetime().optional(),
+  startedAt: z.string().datetime().nullable().optional(),
+  completedAt: z.string().datetime().nullable().optional(),
   secondHelmetGiven: z.boolean().optional(),
   shareCode: z.string().optional(),
   rideCheckPending: z.boolean().optional(),
   isNight: z.boolean().optional(),
   pickupPin: z.string().optional(),
   sharedWithIds: z.array(z.string()).optional(),
-  sharerName: z.string().optional(),
+  sharerName: z.string().nullable().optional(),
   anomaly: z.enum(['none', 'long_stop', 'route_deviation', 'no_movement']).optional(),
   mode: z.enum(['boda', 'taxi', 'other']).optional(),
+  rawMode: z.string().nullable().optional(),
 });
 export type Trip = z.infer<typeof TripSchema>;
 
@@ -85,11 +89,14 @@ export const SosAlertSchema = z.object({
   tripId: z.string().nullable(),
   riderId: z.string().nullable(),
   passengerId: z.string().nullable(),
+  passengerName: z.string().nullable().optional(),
+  passengerPhone: z.string().nullable().optional(),
   status: SosAlertStatusSchema,
   location: LatLngSchema,
+  hasCoordinates: z.boolean().optional(),
   locationName: z.string(),
-  triggeredAt: z.string().datetime(),
-  resolvedAt: z.string().datetime().optional(),
+  triggeredAt: z.string(),
+  resolvedAt: z.string().nullable().optional(),
   timeline: z.array(
     z.object({
       at: z.string(),
@@ -111,8 +118,8 @@ export const PayoutSchema = z.object({
   amountUgx: z.number().int().nonnegative(),
   provider: PayoutProviderSchema,
   status: z.enum(['pending', 'processing', 'paid', 'failed']),
-  createdAt: z.string().datetime(),
-  paidAt: z.string().datetime().optional(),
+  createdAt: z.string(),
+  paidAt: z.string().nullable().optional(),
 });
 export type Payout = z.infer<typeof PayoutSchema>;
 
@@ -130,12 +137,18 @@ export const VerificationDocSchema = z.object({
   type: VerificationDocTypeSchema,
   status: z.enum(['pending', 'approved', 'changes_requested', 'rejected']),
   imageUrl: z.string().nullable(),
-  notes: z.string().optional(),
-  submittedAt: z.string().datetime(),
+  notes: z.string().nullable().optional(),
+  submittedAt: z.string(),
 });
 export type VerificationDoc = z.infer<typeof VerificationDocSchema>;
 
-export const KycDocTypeSchema = z.enum(['national_id', 'passport', 'selfie']);
+export const KycDocTypeSchema = z.enum([
+  'national_id_front',
+  'national_id_back',
+  'national_id',
+  'passport',
+  'selfie',
+]);
 export type KycDocType = z.infer<typeof KycDocTypeSchema>;
 
 export const KycStatusSchema = z.enum([
@@ -213,6 +226,42 @@ export const AdminUserSchema = z.object({
   city: z.string(),
 });
 export type AdminUser = z.infer<typeof AdminUserSchema>;
+
+export const AdminTeamMemberSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  full_name: z.string(),
+  role: AdminRoleSchema,
+  is_active: z.boolean(),
+});
+export type AdminTeamMember = z.infer<typeof AdminTeamMemberSchema>;
+
+export const TrainingRenewalSchema = z.object({
+  id: z.string(),
+  riderId: z.string(),
+  riderName: z.string(),
+  moduleId: z.string(),
+  moduleTitle: z.string(),
+  status: z.enum(['overdue', 'due', 'completed']),
+  expiresAt: z.string().nullable().optional(),
+});
+export type TrainingRenewal = z.infer<typeof TrainingRenewalSchema>;
+
+export const ScoreWeightsSchema = z.object({
+  safety: z.number().min(0).max(1),
+  punctuality: z.number().min(0).max(1),
+  rating: z.number().min(0).max(1),
+});
+export type ScoreWeights = z.infer<typeof ScoreWeightsSchema>;
+
+export const EscalationContactSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  org: z.string().nullable().optional(),
+  priority: z.number().int(),
+});
+export type EscalationContact = z.infer<typeof EscalationContactSchema>;
 
 export const TrustedContactSchema = z.object({
   id: z.string(),

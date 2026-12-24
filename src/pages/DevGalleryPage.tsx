@@ -1,13 +1,13 @@
+import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { EmptyState } from '@/components/EmptyState';
 import { Input } from '@/components/Input';
 import { KpiCard } from '@/components/KpiCard';
 import { RatingStars } from '@/components/RatingStars';
 import { ScoreBar } from '@/components/ScoreBar';
-import { EmptyState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/Skeleton';
-import { Avatar } from '@/components/Avatar';
 import { BarChartCard } from '@/components/admin/BarChart';
 import { DonutChartCard } from '@/components/admin/DonutChart';
 import { LineChartCard } from '@/components/admin/LineChart';
@@ -32,12 +32,12 @@ export function DevGalleryPage() {
         </Card>
         <Card>
           <CardHeader title="Inputs" />
-          <Input label="Search" placeholder="UBL 482K" />
+          <Input label="Search" placeholder="UAX 000A" />
         </Card>
-        <KpiCard label="Demo KPI" value={1284} delta={3} />
+        <KpiCard label="Sample KPI" value={1284} delta={3} spark={[10, 14, 12, 18, 22]} />
         <Card>
           <CardHeader title="Avatar & ratings" />
-          <Avatar name="Moses Okello" />
+          <Avatar name="Sample Rider" />
           <RatingStars value={4.8} className="mt-3" />
           <ScoreBar score={92} label="Safety" />
         </Card>

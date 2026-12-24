@@ -2,10 +2,15 @@ import { fetchJson } from '@/api/client';
 import type {
   AdminKycUserDetail,
   AdminKycUserSummary,
+  AdminRole,
+  AdminTeamMember,
   AdminUser,
+  EscalationContact,
   Payout,
   Rider,
+  ScoreWeights,
   SosAlert,
+  TrainingRenewal,
   Trip,
   VerificationDoc,
 } from '@boda/types';
@@ -114,30 +119,56 @@ export type AnalyticsOverview = {
 };
 
 export type SeriesPoint = { name: string; trips?: number; value?: number; count?: number };
+
 export type SubRow = {
   id: string;
+  userId?: string;
   name: string;
   plan: string;
-  method: 'card' | 'mtn' | 'airtel';
+  method: string;
   status: string;
   renews: string;
   amount: string;
 };
+
 export type ReportRow = {
   id: string;
   rawId: string;
   title: string;
   severity: string;
   status: string;
+  rawStatus?: string;
+  description?: string | null;
+  createdAt?: string | null;
+};
+
+export type TrainingModule = {
+  id: string;
+  title: string;
+  description?: string | null;
+  duration_minutes: number;
+  is_required?: boolean;
+};
+
+export type SafetySettingItem = {
+  key: string;
+  value: string;
+};
+
+type AdminMeResponse = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: AdminUser['role'];
 };
 
 type AdminAuthResponse = {
   access_token: string;
   refresh_token: string;
-  admin: { id: string; email: string; full_name: string; role: AdminUser['role'] };
+  admin: AdminMeResponse;
 };
 
-function toAdminUser(admin: AdminAuthResponse['admin']): AdminUser {
+export function toAdminUser(admin: AdminMeResponse): AdminUser {
   return {
     id: admin.id,
     name: admin.full_name || admin.email,
@@ -147,9 +178,23 @@ function toAdminUser(admin: AdminAuthResponse['admin']): AdminUser {
   };
 }
 
+export function useAdminMe(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'me'],
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const res = await fetchJson<AdminMeResponse>('/v1/admin/me');
+      return toAdminUser(res);
+    },
+  });
+}
+
 export function useAdminKpis() {
   return useQuery({
     queryKey: ['kpis'],
+    refetchInterval: 15_000,
     queryFn: () => fetchJson<AdminKpis>('/v1/admin/kpis'),
   });
 }
@@ -164,7 +209,59 @@ export function useRiders() {
 export function useOnlineRiders() {
   return useQuery({
     queryKey: ['riders', 'online'],
+    refetchInterval: 15_000,
     queryFn: () => fetchJson<Rider[]>('/v1/admin/riders/online'),
+  });
+}
+
+export function useCreateRider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      full_name: string;
+      phone: string;
+      plate_number: string;
+      vehicle_type?: string;
+      temporary_password: string;
+    }) =>
+      fetchJson<Rider>('/v1/admin/riders', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['riders'] });
+      void qc.invalidateQueries({ queryKey: ['kpis'] });
+    },
+  });
+}
+
+export function useWarnRider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note?: string }) =>
+      fetchJson<{ message: string }>(`/v1/admin/riders/${id}/warn`, {
+        method: 'POST',
+        body: JSON.stringify(note ? { note } : {}),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['riders'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}
+
+export function useAssignCoaching() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note?: string }) =>
+      fetchJson<{ message: string }>(`/v1/admin/riders/${id}/coaching`, {
+        method: 'POST',
+        body: JSON.stringify(note ? { note } : {}),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['riders'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+    },
   });
 }
 
@@ -178,20 +275,25 @@ export function useTrips() {
 export function useActiveTrips() {
   return useQuery({
     queryKey: ['trips', 'active'],
+    refetchInterval: 15_000,
     queryFn: () => fetchJson<Trip[]>('/v1/admin/trips/active'),
   });
 }
 
-export function useSosAlerts() {
+export function useSosAlerts(enabled = true) {
   return useQuery({
     queryKey: ['sos'],
+    enabled,
+    refetchInterval: 5_000,
     queryFn: () => fetchJson<SosAlert[]>('/v1/admin/sos'),
   });
 }
 
-export function useOpenSos() {
+export function useOpenSos(enabled = true) {
   return useQuery({
     queryKey: ['sos', 'open'],
+    enabled,
+    refetchInterval: 5_000,
     queryFn: () => fetchJson<SosAlert[]>('/v1/admin/sos/open'),
   });
 }
@@ -203,6 +305,21 @@ export function useResolveSos() {
       fetchJson<SosAlert>(`/v1/admin/sos/${id}/resolve`, {
         method: 'POST',
         body: JSON.stringify({ note: 'Resolved from admin' }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['sos'] });
+      void qc.invalidateQueries({ queryKey: ['sos', 'open'] });
+      void qc.invalidateQueries({ queryKey: ['kpis'] });
+    },
+  });
+}
+
+export function useEscalateSos() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      fetchJson<SosAlert>(`/v1/admin/sos/${id}/escalate`, {
+        method: 'POST',
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['sos'] });
@@ -229,10 +346,60 @@ export function usePayoutSummary() {
   });
 }
 
+export function useRunPayouts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      fetchJson<{ message: string }>('/v1/admin/payouts/run', {
+        method: 'POST',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['payouts'] });
+    },
+  });
+}
+
+export function useRetryPayout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      fetchJson<{ message: string }>(`/v1/admin/payouts/${id}/retry`, {
+        method: 'POST',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['payouts'] });
+    },
+  });
+}
+
 export function usePendingVerifications() {
   return useQuery({
     queryKey: ['verifications', 'pending'],
     queryFn: () => fetchJson<VerificationDoc[]>('/v1/admin/verifications/pending'),
+  });
+}
+
+export function useVerifyDocAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      note,
+    }: {
+      id: string;
+      action: 'approve' | 'request-changes' | 'reject';
+      note?: string;
+    }) =>
+      fetchJson<{ message: string }>(`/v1/admin/verifications/${id}/${action}`, {
+        method: 'POST',
+        body: action === 'approve' ? undefined : JSON.stringify({ note: note ?? '' }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['verifications'] });
+      void qc.invalidateQueries({ queryKey: ['riders'] });
+      void qc.invalidateQueries({ queryKey: ['kpis'] });
+    },
   });
 }
 
@@ -267,6 +434,30 @@ export function useKycUserDetail(userId: string | null) {
   });
 }
 
+export function useKycAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      userId,
+      action,
+      note,
+    }: {
+      userId: string;
+      action: 'approve' | 'request-changes' | 'reject';
+      note?: string;
+    }) =>
+      fetchJson<{ message: string }>(`/v1/admin/kyc/users/${userId}/${action}`, {
+        method: 'POST',
+        body: action === 'approve' ? undefined : JSON.stringify({ note: note ?? '' }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['kyc'] });
+      void qc.invalidateQueries({ queryKey: ['kpis'] });
+      void qc.invalidateQueries({ queryKey: ['riders'] });
+    },
+  });
+}
+
 export function useSubscriptions() {
   return useQuery({
     queryKey: ['subscriptions'],
@@ -288,16 +479,32 @@ export function useReports() {
   });
 }
 
-export function useAnalyticsOverview() {
+export function useUpdateReportStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rawId, status }: { rawId: string; status: 'open' | 'in_review' | 'closed' }) =>
+      fetchJson<{ message: string }>(`/v1/admin/reports/${rawId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+    },
+  });
+}
+
+export function useAnalyticsOverview(enabled = true) {
   return useQuery({
     queryKey: ['analytics', 'overview'],
+    enabled,
     queryFn: () => fetchJson<AnalyticsOverview>('/v1/admin/analytics/overview'),
   });
 }
 
-export function useAnalyticsTripsSeries() {
+export function useAnalyticsTripsSeries(enabled = true) {
   return useQuery({
     queryKey: ['analytics', 'trips-series'],
+    enabled,
     queryFn: async () => {
       const data = await fetchJson<{ points: SeriesPoint[] }>('/v1/admin/analytics/trips-series');
       return data.points;
@@ -305,9 +512,10 @@ export function useAnalyticsTripsSeries() {
   });
 }
 
-export function useAnalyticsRatings() {
+export function useAnalyticsRatings(enabled = true) {
   return useQuery({
     queryKey: ['analytics', 'ratings'],
+    enabled,
     queryFn: async () => {
       const data = await fetchJson<{ mix: SeriesPoint[]; avg: number; count: number }>(
         '/v1/admin/analytics/ratings',
@@ -317,9 +525,10 @@ export function useAnalyticsRatings() {
   });
 }
 
-export function useAnalyticsSosByHour() {
+export function useAnalyticsSosByHour(enabled = true) {
   return useQuery({
     queryKey: ['analytics', 'sos-by-hour'],
+    enabled,
     queryFn: async () => {
       const data = await fetchJson<{ points: SeriesPoint[] }>('/v1/admin/analytics/sos-by-hour');
       return data.points;
@@ -327,9 +536,10 @@ export function useAnalyticsSosByHour() {
   });
 }
 
-export function useAnalyticsBusiest() {
+export function useAnalyticsBusiest(enabled = true) {
   return useQuery({
     queryKey: ['analytics', 'busiest'],
+    enabled,
     queryFn: async () => {
       const data = await fetchJson<{ areas: SeriesPoint[] }>('/v1/admin/analytics/busiest');
       return data.areas;
@@ -340,7 +550,7 @@ export function useAnalyticsBusiest() {
 export function useAdminLogin() {
   return useMutation({
     mutationFn: (payload: { email: string; password: string }) =>
-      fetchJson<{ message: string; otp: string }>('/v1/admin/auth/login', {
+      fetchJson<{ message: string; expires_in_seconds: number }>('/v1/admin/auth/login', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
@@ -358,7 +568,6 @@ export function useVerifyOtp() {
         user: toAdminUser(res.admin),
         accessToken: res.access_token,
         refreshToken: res.refresh_token,
-        message: undefined as string | undefined,
       };
     },
   });
@@ -367,9 +576,144 @@ export function useVerifyOtp() {
 export function useTrainingModules() {
   return useQuery({
     queryKey: ['training', 'modules'],
-    queryFn: () =>
-      fetchJson<Array<{ id: string; title: string; description?: string; duration_minutes: number }>>(
-        '/v1/admin/training/modules',
-      ),
+    queryFn: () => fetchJson<TrainingModule[]>('/v1/admin/training/modules'),
+  });
+}
+
+export function useTrainingRenewals() {
+  return useQuery({
+    queryKey: ['training', 'renewals'],
+    queryFn: () => fetchJson<TrainingRenewal[]>('/v1/admin/training/renewals'),
+  });
+}
+
+export function useCreateTrainingModule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      title: string;
+      description?: string;
+      duration_minutes: number;
+      is_required: boolean;
+    }) =>
+      fetchJson<{ id: string }>('/v1/admin/training/modules', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['training'] });
+    },
+  });
+}
+
+export function useSendTrainingReminders() {
+  return useMutation({
+    mutationFn: () =>
+      fetchJson<{ message: string }>('/v1/admin/training/reminders', {
+        method: 'POST',
+      }),
+  });
+}
+
+export function useScoreWeights(enabled = true) {
+  return useQuery({
+    queryKey: ['settings', 'score-weights'],
+    enabled,
+    queryFn: () => fetchJson<ScoreWeights>('/v1/admin/settings/score-weights'),
+  });
+}
+
+export function useSaveScoreWeights() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ScoreWeights) =>
+      fetchJson<{ message: string }>('/v1/admin/settings/score-weights', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings', 'score-weights'] });
+    },
+  });
+}
+
+export function useSafetySettings() {
+  return useQuery({
+    queryKey: ['settings', 'safety'],
+    queryFn: () => fetchJson<SafetySettingItem[]>('/v1/admin/settings/safety'),
+  });
+}
+
+export function useSaveSafetySetting() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SafetySettingItem) =>
+      fetchJson<{ message: string }>('/v1/admin/settings/safety', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings', 'safety'] });
+    },
+  });
+}
+
+export function useEscalationContacts() {
+  return useQuery({
+    queryKey: ['settings', 'escalation'],
+    queryFn: () => fetchJson<EscalationContact[]>('/v1/admin/settings/escalation'),
+  });
+}
+
+export function useCreateEscalationContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { name: string; phone: string; org?: string; priority?: number }) =>
+      fetchJson<{ id: string }>('/v1/admin/settings/escalation', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings', 'escalation'] });
+    },
+  });
+}
+
+export function useDeleteEscalationContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (contactId: string) =>
+      fetchJson<{ message: string }>(`/v1/admin/settings/escalation/${contactId}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings', 'escalation'] });
+    },
+  });
+}
+
+export function useAdminTeam() {
+  return useQuery({
+    queryKey: ['settings', 'admins'],
+    queryFn: () => fetchJson<AdminTeamMember[]>('/v1/admin/settings/admins'),
+  });
+}
+
+export function useInviteAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      email: string;
+      full_name: string;
+      role: AdminRole;
+      temporary_password: string;
+    }) =>
+      fetchJson<{ id: string }>('/v1/admin/settings/admins/invite', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['settings', 'admins'] });
+    },
   });
 }

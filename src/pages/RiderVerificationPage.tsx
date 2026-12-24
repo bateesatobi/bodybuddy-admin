@@ -1,40 +1,63 @@
-import { usePendingVerifications, useRiders } from '@/api/hooks';
-import { fetchJson } from '@/api/client';
+import { usePendingVerifications, useRiders, useVerifyDocAction } from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { Input } from '@/components/Input';
 import { Skeleton } from '@/components/Skeleton';
+import { useToast } from '@/components/Toast';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { CheckCircle2, FileImage, RefreshCw, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 
 export function RiderVerificationPage() {
   const docs = usePendingVerifications();
   const riders = useRiders();
-  const qc = useQueryClient();
-  const [note, setNote] = useState('Second helmet is required before approval.');
-  const [busy, setBusy] = useState(false);
+  const verifyAction = useVerifyDocAction();
+  const toast = useToast();
 
-  const selected = docs.data?.[0];
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [imageBroken, setImageBroken] = useState(false);
+
+  const list = useMemo(() => docs.data ?? [], [docs.data]);
+  const selected = useMemo(
+    () => list.find((d) => d.id === selectedId) ?? list[0] ?? null,
+    [list, selectedId],
+  );
+
+  useEffect(() => {
+    setImageBroken(false);
+  }, [selected?.id]);
+
   const rider = useMemo(
-    () => riders.data?.find((r) => r.id === selected?.riderId),
-    [riders.data, selected?.riderId],
+    () => (selected ? riders.data?.find((r) => r.id === selected.riderId) : undefined),
+    [riders.data, selected],
   );
 
   const act = async (action: 'approve' | 'request-changes' | 'reject') => {
     if (!selected) return;
-    setBusy(true);
     try {
-      const q = action === 'approve' ? '' : `?note=${encodeURIComponent(note)}`;
-      await fetchJson(`/v1/admin/verifications/${selected.id}/${action}${q}`, { method: 'POST' });
-      await qc.invalidateQueries({ queryKey: ['verifications'] });
-      await qc.invalidateQueries({ queryKey: ['riders'] });
-      await qc.invalidateQueries({ queryKey: ['kpis'] });
-    } finally {
-      setBusy(false);
+      const res = await verifyAction.mutateAsync({
+        id: selected.id,
+        action,
+        note: note.trim() || undefined,
+      });
+      setNote('');
+      toast.push({
+        tone: action === 'reject' ? 'warning' : 'success',
+        title: res.message || 'Verification updated',
+        message: `${selected.type.replace(/_/g, ' ')}${rider ? ` · ${rider.name}` : ''}`,
+      });
+    } catch (err) {
+      toast.push({
+        tone: 'error',
+        title: 'Verification action failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
     }
   };
 
@@ -45,61 +68,125 @@ export function RiderVerificationPage() {
         subtitle={
           rider
             ? `Plate ${rider.plate} · ${rider.stage}`
-            : `${docs.data?.length ?? 0} pending from database`
+            : `${list.length} pending verification document${list.length === 1 ? '' : 's'}`
         }
       />
+
+      {docs.isError ? (
+        <ErrorBanner
+          title="Unable to load pending verification documents"
+          message={docs.error?.message}
+          onRetry={() => void docs.refetch()}
+        />
+      ) : null}
 
       {docs.isLoading ? (
         <Skeleton className="h-64" />
       ) : !selected ? (
         <Card>
-          <p className="p-4 text-sm text-text-muted">No pending verification documents.</p>
+          <EmptyState
+            title="All caught up"
+            description="There are no pending rider verification documents awaiting review."
+          />
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <CardHeader
-              title="Documents"
-              subtitle="Submitted for review"
-              action={<Chip tone="warning">{selected.status}</Chip>}
+              title="Submitted documents"
+              subtitle="Select a document to inspect and review"
+              action={<Chip tone="warning">{selected.status.replace(/_/g, ' ')}</Chip>}
             />
-            <ul className="space-y-3">
-              {(docs.data ?? []).map((doc) => (
-                <li
-                  key={doc.id}
-                  className="flex items-center justify-between rounded-md border border-border px-4 py-3"
-                >
-                  <span className="font-medium text-ink">{doc.type.replace('_', ' ')}</span>
-                  <Chip
-                    tone={
-                      doc.status === 'approved'
-                        ? 'success'
-                        : doc.status === 'rejected'
-                          ? 'danger'
-                          : 'warning'
-                    }
-                  >
-                    {doc.status}
-                  </Chip>
-                </li>
-              ))}
+
+            <div className="mb-6 overflow-hidden rounded-lg border border-border bg-paper">
+              {selected.imageUrl && !imageBroken ? (
+                <img
+                  src={selected.imageUrl}
+                  alt={`${selected.type.replace(/_/g, ' ')} submitted by ${rider?.name ?? 'rider'}`}
+                  onError={() => setImageBroken(true)}
+                  className="max-h-72 w-full object-contain bg-surface-elevated"
+                />
+              ) : (
+                <div className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-text-muted">
+                  <FileImage className="h-8 w-8 opacity-60" aria-hidden />
+                  <span>
+                    {selected.imageUrl
+                      ? 'Document preview could not be loaded.'
+                      : 'No document image attached.'}
+                  </span>
+                </div>
+              )}
+              {selected.notes ? (
+                <p className="border-t border-border px-4 py-2 text-xs text-text-muted">
+                  Previous reviewer note: {selected.notes}
+                </p>
+              ) : null}
+            </div>
+
+            <ul className="space-y-2">
+              {list.map((doc) => {
+                const docRider = riders.data?.find((r) => r.id === doc.riderId);
+                const isSelected = doc.id === selected.id;
+                return (
+                  <li key={doc.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(doc.id)}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-3 rounded-md border px-4 py-3 text-left transition',
+                        isSelected
+                          ? 'border-map-route bg-primary-soft/25'
+                          : 'border-border hover:bg-paper',
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium capitalize text-ink">
+                          {doc.type.replace(/_/g, ' ')}
+                        </p>
+                        <p className="truncate text-xs text-text-muted">
+                          {docRider ? `${docRider.name} · ${docRider.plate}` : doc.riderId}
+                          {doc.submittedAt
+                            ? ` · ${new Date(doc.submittedAt).toLocaleDateString()}`
+                            : ''}
+                        </p>
+                      </div>
+                      <Chip
+                        tone={
+                          doc.status === 'approved'
+                            ? 'success'
+                            : doc.status === 'rejected'
+                              ? 'danger'
+                              : 'warning'
+                        }
+                      >
+                        {doc.status.replace(/_/g, ' ')}
+                      </Chip>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </Card>
 
           <Card>
             <CardHeader title="Decision" subtitle="Safety review" />
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-ink">Decision note</span>
+            <div className="flex flex-col gap-2 text-sm">
+              <label htmlFor="verification-note" className="font-medium text-ink">
+                Decision note
+              </label>
               <textarea
-                className="min-h-[120px] rounded-md border border-border-input bg-surface-elevated px-3 py-2 text-ink"
+                id="verification-note"
+                className="min-h-[120px] rounded-md border border-border-input bg-surface-elevated px-3 py-2 text-ink placeholder:text-text-muted"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
+                placeholder="Add feedback for the rider (optional for approval)"
               />
-            </label>
+            </div>
             <div className="mt-4 flex flex-col gap-2">
               <Button
                 leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                disabled={busy}
+                disabled={verifyAction.isPending}
                 onClick={() => void act('approve')}
               >
                 Approve
@@ -107,7 +194,7 @@ export function RiderVerificationPage() {
               <Button
                 variant="secondary"
                 leftIcon={<RefreshCw className="h-4 w-4" />}
-                disabled={busy}
+                disabled={verifyAction.isPending}
                 onClick={() => void act('request-changes')}
               >
                 Request changes
@@ -115,13 +202,18 @@ export function RiderVerificationPage() {
               <Button
                 variant="danger"
                 leftIcon={<XCircle className="h-4 w-4" />}
-                disabled={busy}
+                disabled={verifyAction.isPending}
                 onClick={() => void act('reject')}
               >
                 Reject
               </Button>
             </div>
-            <Input className="mt-4" label="Assign stage" defaultValue={rider?.stage ?? 'Kampala'} readOnly />
+            <Input
+              className="mt-4"
+              label="Assigned stage / vehicle"
+              value={rider?.stage ?? 'Unassigned'}
+              readOnly
+            />
           </Card>
         </div>
       )}

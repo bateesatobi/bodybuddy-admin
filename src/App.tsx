@@ -2,20 +2,28 @@ import { RequireAuth, RequireRoute } from '@/components/RouteGuard';
 import { ToastProvider } from '@/components/Toast';
 import { AnalyticsPage } from '@/pages/AnalyticsPage';
 import { DashboardPage } from '@/pages/DashboardPage';
-import { DevGalleryPage } from '@/pages/DevGalleryPage';
+import { KycPage } from '@/pages/KycPage';
 import { LiveTripsPage } from '@/pages/LiveTripsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { PayoutsPage } from '@/pages/PayoutsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
-import { SubscriptionsPage } from '@/pages/SubscriptionsPage';
 import { RiderPerformancePage } from '@/pages/RiderPerformancePage';
-import { KycPage } from '@/pages/KycPage';
 import { RiderVerificationPage } from '@/pages/RiderVerificationPage';
 import { RidersPage } from '@/pages/RidersPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SosPage } from '@/pages/SosPage';
+import { SubscriptionsPage } from '@/pages/SubscriptionsPage';
 import { TrainingPage } from '@/pages/TrainingPage';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+const DevGalleryPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/pages/DevGalleryPage').then((m) => ({
+        default: m.DevGalleryPage,
+      })),
+    )
+  : null;
 
 export function App() {
   return (
@@ -153,16 +161,20 @@ export function App() {
               </RequireAuth>
             }
           />
-          <Route
-            path="/dev/gallery"
-            element={
-              <RequireAuth>
-                <RequireRoute routeKey="gallery">
-                  <DevGalleryPage />
-                </RequireRoute>
-              </RequireAuth>
-            }
-          />
+          {import.meta.env.DEV && DevGalleryPage ? (
+            <Route
+              path="/dev/gallery"
+              element={
+                <RequireAuth>
+                  <RequireRoute routeKey="gallery">
+                    <Suspense fallback={null}>
+                      <DevGalleryPage />
+                    </Suspense>
+                  </RequireRoute>
+                </RequireAuth>
+              }
+            />
+          ) : null}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

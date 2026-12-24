@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@boda/assets": "workspace:*",
-    "@boda/mock": "workspace:*",
     "@boda/tokens": "workspace:*",
     "@boda/types": "workspace:*",
     "@fontsource/inter": "^5.1.0",
@@ -20,7 +19,6 @@
     "@tanstack/react-table": "^8.20.6",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.469.0",
-    "msw": "^2.7.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1",
@@ -43,10 +41,5 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "vite": "^6.0.6"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

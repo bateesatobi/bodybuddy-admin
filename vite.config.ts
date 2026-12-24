@@ -13,7 +13,6 @@ export default defineConfig({
       '@boda/tokens': path.resolve(__dirname, './packages/tokens/src'),
       '@boda/assets': path.resolve(__dirname, './packages/assets/src'),
       '@boda/types': path.resolve(__dirname, './packages/types/src'),
-      '@boda/mock': path.resolve(__dirname, './packages/mock/src'),
     },
   },
   server: {

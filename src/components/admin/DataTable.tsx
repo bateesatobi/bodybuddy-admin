@@ -13,15 +13,49 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
+const SUCCESS_STATUSES = new Set([
+  'active',
+  'verified',
+  'paid',
+  'approved',
+  'completed',
+  'online',
+  'certified',
+]);
+const NEUTRAL_STATUSES = new Set(['inactive', 'cancelled', 'expired', 'closed', 'none', 'offline']);
+const DANGER_STATUSES = new Set([
+  'failed',
+  'rejected',
+  'danger',
+  'escalated',
+  'high',
+  'overdue',
+  'suspended',
+  'sos',
+  'open',
+]);
+const WARNING_STATUSES = new Set([
+  'pending',
+  'processing',
+  'in review',
+  'changes requested',
+  'medium',
+  'due',
+  'due 30 days',
+  'requested',
+  'accepted',
+]);
+
 export function StatusPill({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-  const tone =
-    normalized.includes('active') || normalized.includes('verified') || normalized.includes('paid')
-      ? 'success'
-      : normalized.includes('pending') || normalized.includes('processing')
-        ? 'warning'
-        : normalized.includes('sos') || normalized.includes('rejected') || normalized.includes('failed')
-          ? 'danger'
+  const normalized = status.trim().toLowerCase().replace(/_/g, ' ');
+  const tone = SUCCESS_STATUSES.has(normalized)
+    ? 'success'
+    : NEUTRAL_STATUSES.has(normalized)
+      ? 'neutral'
+      : DANGER_STATUSES.has(normalized)
+        ? 'danger'
+        : WARNING_STATUSES.has(normalized)
+          ? 'warning'
           : 'neutral';
   return <Chip tone={tone}>{status.replace(/_/g, ' ')}</Chip>;
 }
@@ -30,10 +64,21 @@ interface DataTableProps<T> {
   data: T[];
   columns: ColumnDef<T, any>[];
   empty?: ReactNode;
+  emptyMessage?: string;
   pageSize?: number;
+  onRowClick?: (row: T) => void;
+  isRowSelected?: (row: T) => boolean;
 }
 
-export function DataTable<T>({ data, columns, empty, pageSize = 8 }: DataTableProps<T>) {
+export function DataTable<T>({
+  data,
+  columns,
+  empty,
+  emptyMessage = 'No records found.',
+  pageSize = 8,
+  onRowClick,
+  isRowSelected,
+}: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const table = useReactTable({
@@ -58,36 +103,84 @@ export function DataTable<T>({ data, columns, empty, pageSize = 8 }: DataTablePr
           <thead className="bg-paper text-xs font-semibold uppercase tracking-wide text-text-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
-                {hg.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-3">
-                    {header.isPlaceholder ? null : (
-                      <button
-                        type="button"
-                        className={cn(
-                          'inline-flex min-h-touch items-center gap-1 font-semibold',
-                          header.column.getCanSort() && 'cursor-pointer hover:text-ink',
-                        )}
-                        onClick={header.column.getToggleSortingHandler()}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {{ asc: ' ↑', desc: ' ↓' }[header.column.getIsSorted() as string] ?? ''}
-                      </button>
-                    )}
-                  </th>
-                ))}
+                {hg.headers.map((header) => {
+                  const canSort = header.column.getCanSort();
+                  const sorted = header.column.getIsSorted();
+                  const ariaSort = !canSort
+                    ? undefined
+                    : sorted === 'asc'
+                      ? 'ascending'
+                      : sorted === 'desc'
+                        ? 'descending'
+                        : 'none';
+                  return (
+                    <th key={header.id} className="px-4 py-3" aria-sort={ariaSort}>
+                      {header.isPlaceholder ? null : (
+                        <button
+                          type="button"
+                          disabled={!canSort}
+                          className={cn(
+                            'inline-flex min-h-touch items-center gap-1 font-semibold',
+                            canSort
+                              ? 'cursor-pointer hover:text-ink'
+                              : 'cursor-default disabled:opacity-100',
+                          )}
+                          onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {sorted === 'asc' ? ' ↑' : sorted === 'desc' ? ' ↓' : ''}
+                        </button>
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="border-t border-border transition-colors hover:bg-paper/80">
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3 text-ink">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
+            {table.getRowModel().rows.length === 0 ? (
+              <tr className="border-t border-border">
+                <td
+                  colSpan={table.getVisibleLeafColumns().length}
+                  className="px-4 py-10 text-center text-sm text-text-muted"
+                >
+                  {emptyMessage}
+                </td>
               </tr>
-            ))}
+            ) : (
+              table.getRowModel().rows.map((row) => {
+                const selected = isRowSelected ? isRowSelected(row.original) : false;
+                return (
+                  <tr
+                    key={row.id}
+                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onRowClick(row.original);
+                            }
+                          }
+                        : undefined
+                    }
+                    tabIndex={onRowClick ? 0 : undefined}
+                    aria-selected={onRowClick ? selected : undefined}
+                    className={cn(
+                      'border-t border-border transition-colors hover:bg-paper/80',
+                      onRowClick && 'cursor-pointer',
+                      selected && 'bg-primary-soft/35',
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className="px-4 py-3 text-ink">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
