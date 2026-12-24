@@ -549,18 +549,8 @@ export function useAnalyticsBusiest(enabled = true) {
 
 export function useAdminLogin() {
   return useMutation({
-    mutationFn: (payload: { email: string; password: string }) =>
-      fetchJson<{ message: string; expires_in_seconds: number }>('/v1/admin/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }),
-  });
-}
-
-export function useVerifyOtp() {
-  return useMutation({
-    mutationFn: async (payload: { email: string; code: string }) => {
-      const res = await fetchJson<AdminAuthResponse>('/v1/admin/auth/otp/verify', {
+    mutationFn: async (payload: { email: string; password: string }) => {
+      const res = await fetchJson<AdminAuthResponse>('/v1/admin/auth/login', {
         method: 'POST',
         body: JSON.stringify(payload),
       });

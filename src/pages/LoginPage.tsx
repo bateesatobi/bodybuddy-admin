@@ -1,10 +1,8 @@
-import { useAdminLogin, useVerifyOtp } from '@/api/hooks';
+import { useAdminLogin } from '@/api/hooks';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { OtpBoxes } from '@/components/OtpBoxes';
 import { useAuthStore } from '@/store/authStore';
 import {
-  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -20,26 +18,19 @@ import { Navigate } from 'react-router-dom';
 export function LoginPage() {
   const user = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
-  const step = useAuthStore((s) => s.step);
   const rememberDevice = useAuthStore((s) => s.rememberDevice);
   const setRememberDevice = useAuthStore((s) => s.setRememberDevice);
-  const loginStarted = useAuthStore((s) => s.loginStarted);
-  const otpVerified = useAuthStore((s) => s.otpVerified);
-  const pendingEmail = useAuthStore((s) => s.pendingEmail);
-  const logout = useAuthStore((s) => s.logout);
-  const verifyOtp = useVerifyOtp();
+  const loginSucceeded = useAuthStore((s) => s.loginSucceeded);
   const adminLogin = useAdminLogin();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
-  const [expiresInSeconds, setExpiresInSeconds] = useState<number | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string>();
 
   if (user && accessToken) return <Navigate to="/" replace />;
 
-  const onEmailSubmit = async (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(undefined);
     const trimmedEmail = email.trim();
@@ -52,40 +43,15 @@ export function LoginPage() {
       return;
     }
     try {
-      const res = await adminLogin.mutateAsync({ email: trimmedEmail, password });
-      setExpiresInSeconds(res.expires_in_seconds ?? null);
-      setCode('');
-      loginStarted(trimmedEmail);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
-    }
-  };
-
-  const onOtpSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    try {
-      const result = await verifyOtp.mutateAsync({
-        email: pendingEmail || email.trim(),
-        code: code.trim(),
-      });
-      otpVerified(result.user, {
+      const result = await adminLogin.mutateAsync({ email: trimmedEmail, password });
+      loginSucceeded(result.user, {
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid verification code.');
+      setError(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
     }
   };
-
-  const handleBackToEmail = () => {
-    setCode('');
-    setError(undefined);
-    setExpiresInSeconds(null);
-    logout();
-  };
-
-  const expiryMinutes = expiresInSeconds ? Math.max(1, Math.round(expiresInSeconds / 60)) : null;
 
   return (
     <div className="h-full overflow-y-auto bg-paperAdmin">
@@ -176,126 +142,82 @@ export function LoginPage() {
               </div>
             </div>
 
-            {step === 'credentials' ? (
-              <>
-                <div className="mb-8">
-                  <h2 className="text-3xl font-extrabold tracking-tight text-ink">Welcome back</h2>
-                  <p className="mt-2 text-sm text-text-muted">
-                    Sign in with your authorized work email and password. A 6-digit verification
-                    code will be sent to your email.
-                  </p>
-                </div>
+            <div className="mb-8">
+              <h2 className="text-3xl font-extrabold tracking-tight text-ink">Welcome back</h2>
+              <p className="mt-2 text-sm text-text-muted">
+                Sign in with your authorized work email and password.
+              </p>
+            </div>
 
-                <form onSubmit={onEmailSubmit} className="space-y-5" noValidate>
-                  <Input
-                    label="Work email"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    leftSlot={<Mail className="h-4 w-4" />}
-                    placeholder="you@bodybuddy.app"
-                  />
-                  <Input
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    leftSlot={<Lock className="h-4 w-4" />}
-                    placeholder="Enter your password"
-                    rightSlot={
-                      <button
-                        type="button"
-                        className="inline-flex min-h-touch min-w-touch items-center justify-center text-text-muted hover:text-ink"
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        onClick={() => setShowPassword((v) => !v)}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    }
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-muted">
-                      <input
-                        type="checkbox"
-                        checked={rememberDevice}
-                        onChange={(e) => setRememberDevice(e.target.checked)}
-                        className="h-4 w-4 rounded border-border-input accent-primary"
-                      />
-                      Remember this device
-                    </label>
-                    <span className="text-xs text-text-muted">
-                      Password reset? Contact your super admin.
-                    </span>
-                  </div>
-                  {error ? (
-                    <p
-                      className="rounded-md border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
-                      role="alert"
-                    >
-                      {error}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    fullWidth
-                    size="lg"
-                    disabled={adminLogin.isPending}
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
+            <form onSubmit={onSubmit} className="space-y-5" noValidate>
+              <Input
+                label="Work email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                leftSlot={<Mail className="h-4 w-4" />}
+                placeholder="you@bodybuddy.app"
+              />
+              <Input
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                leftSlot={<Lock className="h-4 w-4" />}
+                placeholder="Enter your password"
+                rightSlot={
+                  <button
+                    type="button"
+                    className="inline-flex min-h-touch min-w-touch items-center justify-center text-text-muted hover:text-ink"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((v) => !v)}
                   >
-                    {adminLogin.isPending ? 'Sending code…' : 'Continue'}
-                  </Button>
-                </form>
-              </>
-            ) : (
-              <div className="flex min-h-[24rem] flex-col justify-center text-center">
-                <button
-                  type="button"
-                  onClick={handleBackToEmail}
-                  className="mb-8 inline-flex min-h-touch items-center justify-center gap-2 self-center text-sm font-semibold text-text-muted hover:text-ink"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to email
-                </button>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-text-muted">
-                  Two-step verification
-                </p>
-                <h2 className="text-3xl font-extrabold tracking-tight text-ink">Confirm sign-in</h2>
-                <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-text-muted">
-                  Enter the 6-digit verification code sent to{' '}
-                  <span className="font-semibold text-ink">{pendingEmail}</span>
-                  {expiryMinutes ? `. Code expires in ${expiryMinutes} minutes.` : '.'}
-                </p>
-                <form onSubmit={onOtpSubmit} className="mt-8 space-y-6">
-                  <OtpBoxes value={code} onChange={setCode} />
-                  {error ? (
-                    <p
-                      className="rounded-md border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
-                      role="alert"
-                    >
-                      {error}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    fullWidth
-                    size="lg"
-                    disabled={verifyOtp.isPending || code.length < 6}
-                  >
-                    {verifyOtp.isPending ? 'Verifying…' : 'Verify & sign in'}
-                  </Button>
-                </form>
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                }
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-text-muted">
+                  <input
+                    type="checkbox"
+                    checked={rememberDevice}
+                    onChange={(e) => setRememberDevice(e.target.checked)}
+                    className="h-4 w-4 rounded border-border-input accent-primary"
+                  />
+                  Remember this device
+                </label>
+                <span className="text-xs text-text-muted">
+                  Password reset? Contact your super admin.
+                </span>
               </div>
-            )}
+              {error ? (
+                <p
+                  className="rounded-md border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              ) : null}
+              <Button
+                type="submit"
+                fullWidth
+                size="lg"
+                disabled={adminLogin.isPending}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+              >
+                {adminLogin.isPending ? 'Signing in…' : 'Sign in'}
+              </Button>
+            </form>
           </div>
         </main>
       </div>

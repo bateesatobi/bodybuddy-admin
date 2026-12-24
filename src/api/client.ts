@@ -1,4 +1,7 @@
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const DEFAULT_API_BASE = 'https://bodybuddy-wdsy.onrender.com';
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/$/, '') ||
+  DEFAULT_API_BASE;
 
 type TokenGetter = () => string | null;
 
@@ -41,7 +44,9 @@ type FastApiValidationEntry = {
 async function parseErrorDetail(res: Response): Promise<string> {
   let detail = `Request failed: ${res.status}`;
   try {
-    const body = (await res.json()) as {
+    const raw = await res.text();
+    if (!raw.trim()) return detail;
+    const body = JSON.parse(raw) as {
       detail?: string | Array<string | FastApiValidationEntry>;
     };
     if (typeof body.detail === 'string' && body.detail.trim()) {
@@ -66,7 +71,6 @@ async function parseErrorDetail(res: Response): Promise<string> {
 function isUnauthenticatedAuthPath(path: string): boolean {
   return (
     path.startsWith('/v1/admin/auth/login') ||
-    path.startsWith('/v1/admin/auth/otp') ||
     path.startsWith('/v1/admin/auth/refresh')
   );
 }
@@ -90,7 +94,12 @@ async function refreshAccessTokenSingleFlight(): Promise<string | null> {
         authHandlers.onAuthFailed();
         return null;
       }
-      const data = (await res.json()) as { access_token?: string; refresh_token?: string };
+      const raw = await res.text();
+      if (!raw.trim()) {
+        authHandlers.onAuthFailed();
+        return null;
+      }
+      const data = JSON.parse(raw) as { access_token?: string; refresh_token?: string };
       if (!data.access_token || !data.refresh_token) {
         authHandlers.onAuthFailed();
         return null;
@@ -139,5 +148,20 @@ export async function fetchJson<T>(
     throw new ApiError(res.status, detail);
   }
   if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+
+  const raw = await res.text();
+  if (!raw.trim()) {
+    throw new ApiError(
+      res.status || 502,
+      'Server returned an empty response. Please check that the API is running and try again.',
+    );
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new ApiError(
+      res.status || 502,
+      'Server returned a non-JSON response. Please check VITE_API_URL and backend deployment.',
+    );
+  }
 }

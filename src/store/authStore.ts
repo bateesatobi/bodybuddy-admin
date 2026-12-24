@@ -5,8 +5,6 @@ import type { AdminRole, AdminUser } from '@boda/types';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
-export type AuthStep = 'credentials' | 'otp' | 'authenticated';
-
 const AUTH_STORAGE_KEY = 'bodybuddy-admin-auth';
 
 const adaptiveAuthStorage: StateStorage = {
@@ -50,15 +48,12 @@ const adaptiveAuthStorage: StateStorage = {
 };
 
 interface AuthState {
-  step: AuthStep;
-  pendingEmail: string;
   rememberDevice: boolean;
   user: AdminUser | null;
   accessToken: string | null;
   refreshToken: string | null;
   setRememberDevice: (remember: boolean) => void;
-  loginStarted: (email: string) => void;
-  otpVerified: (user: AdminUser, tokens: { accessToken: string; refreshToken: string }) => void;
+  loginSucceeded: (user: AdminUser, tokens: { accessToken: string; refreshToken: string }) => void;
   setTokens: (tokens: { accessToken: string; refreshToken: string }) => void;
   setUser: (user: AdminUser) => void;
   logout: () => void;
@@ -68,19 +63,14 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      step: 'credentials',
-      pendingEmail: '',
       rememberDevice: false,
       user: null,
       accessToken: null,
       refreshToken: null,
       setRememberDevice: (rememberDevice) => set({ rememberDevice }),
-      loginStarted: (email) => set({ step: 'otp', pendingEmail: email }),
-      otpVerified: (user, tokens) =>
+      loginSucceeded: (user, tokens) =>
         set({
-          step: 'authenticated',
           user,
-          pendingEmail: '',
           accessToken: tokens.accessToken,
           refreshToken: tokens.refreshToken,
         }),
@@ -92,9 +82,7 @@ export const useAuthStore = create<AuthState>()(
       setUser: (user) => set({ user }),
       logout: () =>
         set({
-          step: 'credentials',
           user: null,
-          pendingEmail: '',
           accessToken: null,
           refreshToken: null,
         }),
@@ -110,7 +98,6 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => adaptiveAuthStorage),
       partialize: (s) => ({
         user: s.user,
-        step: s.user && s.accessToken ? 'authenticated' : 'credentials',
         rememberDevice: s.rememberDevice,
         accessToken: s.accessToken,
         refreshToken: s.refreshToken,
